@@ -22,4 +22,12 @@ class AiServiceException extends Exception
     {
         return new self('AI lagi sibuk, coba lagi.', previous: $previous);
     }
+
+    /**
+     * Create an exception for a plan that could not be understood.
+     */
+    public static function couldNotUnderstand(): self
+    {
+        return new self('AI belum bisa memahami daftar tugasnya. Coba jelaskan lebih spesifik.');
+    }
 }

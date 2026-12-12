@@ -5,7 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class AskAiRequest extends FormRequest
+class PlanTasksRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -16,13 +16,13 @@ class AskAiRequest extends FormRequest
     }
 
     /**
-     * Normalize the question before validation.
+     * Normalize the description before validation.
      */
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('question'))) {
+        if (is_string($this->input('description'))) {
             $this->merge([
-                'question' => trim($this->input('question')),
+                'description' => trim($this->input('description')),
             ]);
         }
     }
@@ -35,7 +35,7 @@ class AskAiRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'question' => ['required', 'string', 'max:1000'],
+            'description' => ['required', 'string', 'max:5000'],
         ];
     }
 
@@ -47,9 +47,9 @@ class AskAiRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'question.required' => 'Pertanyaan wajib diisi.',
-            'question.string' => 'Pertanyaan harus berupa teks.',
-            'question.max' => 'Pertanyaan maksimal 1000 karakter.',
+            'description.required' => 'Ceritakan dulu tugas yang ingin kamu rencanakan.',
+            'description.string' => 'Deskripsi tugas harus berupa teks.',
+            'description.max' => 'Deskripsi tugas maksimal 5000 karakter.',
         ];
     }
 }

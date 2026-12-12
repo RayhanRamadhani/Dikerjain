@@ -226,6 +226,135 @@ class AiServiceTest extends TestCase
         });
     }
 
+    public function test_it_creates_an_ordered_task_plan_from_a_description(): void
+    {
+        $user = User::factory()->create();
+
+        ConditionLog::factory()->for($user)->create([
+            'score' => 75.0,
+            'label' => 'Siap',
+            'workload' => 6.0,
+        ]);
+
+        Http::fake([
+            'api.groq.com/*' => $this->chatResponse(json_encode([
+                'summary' => 'Kerjakan laporan dulu.',
+                'tasks' => [
+                    [
+                        'title' => 'Kirim laporan',
+                        'description' => 'Laporan bulanan.',
+                        'quadrant' => 'Q1',
+                        'deadline' => now()->addDay()->toDateString(),
+                        'reason' => 'Deadline paling dekat.',
+                        'subtasks' => [
+                            ['title' => 'Kumpulkan data', 'quadrant' => 'Q1'],
+                            'Tulis ringkasan',
+                        ],
+                    ],
+                    [
+                        'title' => 'Belajar fuzzy',
+                        'description' => null,
+                        'quadrant' => 'Q2',
+                        'deadline' => null,
+                        'reason' => 'Penting tapi tidak mendesak.',
+                        'subtasks' => [],
+                    ],
+                ],
+            ])),
+        ]);
+
+        $plan = app(AiService::class)->planTasks($user, 'Besok kirim laporan, minggu depan belajar fuzzy.');
+
+        $this->assertSame('Kerjakan laporan dulu.', $plan['summary']);
+        $this->assertCount(2, $plan['tasks']);
+        $this->assertSame('Kirim laporan', $plan['tasks'][0]['title']);
+        $this->assertSame('Laporan bulanan.', $plan['tasks'][0]['description']);
+        $this->assertSame('Q1', $plan['tasks'][0]['quadrant']);
+        $this->assertTrue($plan['tasks'][0]['is_important']);
+        $this->assertTrue($plan['tasks'][0]['is_urgent']);
+        $this->assertSame(now()->addDay()->endOfDay()->toDateTimeString(), $plan['tasks'][0]['deadline']);
+        $this->assertSame('Kumpulkan data', $plan['tasks'][0]['subtasks'][0]['title']);
+        $this->assertSame('Q1', $plan['tasks'][0]['subtasks'][0]['quadrant']);
+        $this->assertSame('Tulis ringkasan', $plan['tasks'][0]['subtasks'][1]['title']);
+        $this->assertSame('Q1', $plan['tasks'][0]['subtasks'][1]['quadrant']);
+        $this->assertSame('Belajar fuzzy', $plan['tasks'][1]['title']);
+        $this->assertSame('Q2', $plan['tasks'][1]['quadrant']);
+        $this->assertTrue($plan['tasks'][1]['is_important']);
+        $this->assertFalse($plan['tasks'][1]['is_urgent']);
+        $this->assertNull($plan['tasks'][1]['deadline']);
+
+        Http::assertSent(function (Request $request): bool {
+            $contents = collect($request->data()['messages'] ?? [])->pluck('content')->implode("\n");
+
+            return $request->url() === 'https://api.groq.com/openai/v1/chat/completions'
+                && str_contains($contents, 'Besok kirim laporan')
+                && str_contains($contents, '75')
+                && str_contains($contents, 'Siap');
+        });
+    }
+
+    public function test_it_parses_a_fenced_plan_and_defaults_missing_fields(): void
+    {
+        $user = User::factory()->create();
+        $content = "```json\n".json_encode([
+            [
+                'title' => 'Tugas tanpa prioritas',
+                'subtasks' => [
+                    ['title' => 'Langkah pertama'],
+                    'Langkah kedua',
+                ],
+            ],
+        ])."\n```";
+
+        Http::fake([
+            'api.groq.com/*' => $this->chatResponse($content),
+        ]);
+
+        $plan = app(AiService::class)->planTasks($user, 'Aku punya satu tugas.');
+
+        $this->assertSame('Berikut rencana tugas yang bisa kamu tambahkan ke list.', $plan['summary']);
+        $this->assertSame('Q4', $plan['tasks'][0]['quadrant']);
+        $this->assertFalse($plan['tasks'][0]['is_important']);
+        $this->assertFalse($plan['tasks'][0]['is_urgent']);
+        $this->assertNull($plan['tasks'][0]['description']);
+        $this->assertNull($plan['tasks'][0]['deadline']);
+        $this->assertSame('Tidak ada alasan dari AI.', $plan['tasks'][0]['reason']);
+        $this->assertSame('Q4', $plan['tasks'][0]['subtasks'][0]['quadrant']);
+        $this->assertSame('Q4', $plan['tasks'][0]['subtasks'][1]['quadrant']);
+    }
+
+    public function test_it_throws_a_friendly_error_when_the_plan_has_no_tasks(): void
+    {
+        $user = User::factory()->create();
+
+        Http::fake([
+            'api.groq.com/*' => $this->chatResponse(json_encode([
+                'summary' => 'Tidak ada tugas.',
+                'tasks' => [],
+            ])),
+        ]);
+
+        $this->expectException(AiServiceException::class);
+        $this->expectExceptionMessage('AI belum bisa memahami daftar tugasnya. Coba jelaskan lebih spesifik.');
+
+        app(AiService::class)->planTasks($user, 'Halo');
+    }
+
+    public function test_it_requires_a_description_before_calling_groq(): void
+    {
+        $user = User::factory()->create();
+        Http::fake();
+
+        try {
+            app(AiService::class)->planTasks($user, '   ');
+            $this->fail('Expected AiServiceException was not thrown.');
+        } catch (AiServiceException $exception) {
+            $this->assertSame('Ceritakan dulu tugas yang ingin kamu rencanakan.', $exception->getMessage());
+        }
+
+        Http::assertNothingSent();
+    }
+
     private function chatResponse(string $content): mixed
     {
         return Http::response([

@@ -5,11 +5,13 @@ namespace App\Services;
 use App\Exceptions\AiServiceException;
 use App\Models\Task;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use JsonException;
+use Throwable;
 
 class AiService
 {
@@ -77,6 +79,103 @@ class AiService
             temperature: 0.5,
             maxTokens: 900,
         );
+    }
+
+    /**
+     * Turn a natural-language task description into an ordered task draft.
+     *
+     * @return array{
+     *     summary: string,
+     *     tasks: list<array{
+     *         title: string,
+     *         description: string|null,
+     *         quadrant: string,
+     *         is_important: bool,
+     *         is_urgent: bool,
+     *         deadline: string|null,
+     *         reason: string,
+     *         subtasks: list<array{
+     *             title: string,
+     *             quadrant: string,
+     *             is_important: bool,
+     *             is_urgent: bool
+     *         }>
+     *     }>
+     * }
+     */
+    public function planTasks(User $user, string $description): array
+    {
+        $description = trim($description);
+
+        if ($description === '') {
+            throw new AiServiceException('Ceritakan dulu tugas yang ingin kamu rencanakan.');
+        }
+
+        $context = [
+            'today' => now()->toIso8601String(),
+            'condition' => $this->latestCondition($user),
+        ];
+
+        $content = $this->chat(
+            messages: [
+                [
+                    'role' => 'system',
+                    'content' => $this->planningSystemPrompt(),
+                ],
+                [
+                    'role' => 'user',
+                    'content' => "Konteks pengguna:\n".$this->encode($context)."\n\nDeskripsi tugas dari pengguna:\n".$description,
+                ],
+            ],
+            temperature: 0.2,
+            maxTokens: 2500,
+        );
+
+        $decoded = $this->decodeJson($content);
+        $summary = '';
+        $rawTasks = $decoded;
+
+        if (is_array($decoded) && (array_key_exists('tasks', $decoded) || array_key_exists('rencana', $decoded))) {
+            $summary = $decoded['summary'] ?? $decoded['ringkasan'] ?? '';
+            $rawTasks = $decoded['tasks'] ?? $decoded['rencana'] ?? [];
+        }
+
+        if (! is_array($rawTasks)) {
+            Log::warning('Groq returned an invalid planning payload.');
+
+            throw AiServiceException::unavailable();
+        }
+
+        if (! array_is_list($rawTasks)) {
+            $rawTasks = isset($rawTasks['title']) || isset($rawTasks['judul'])
+                ? [$rawTasks]
+                : array_values($rawTasks);
+        }
+
+        $tasks = [];
+
+        foreach (array_slice($rawTasks, 0, 10) as $item) {
+            $task = $this->normalizePlanTask($item);
+
+            if ($task !== null) {
+                $tasks[] = $task;
+            }
+        }
+
+        if ($tasks === []) {
+            Log::warning('Groq returned no usable planning tasks.');
+
+            throw AiServiceException::couldNotUnderstand();
+        }
+
+        $summary = is_string($summary) ? trim($summary) : '';
+
+        return [
+            'summary' => $summary === ''
+                ? 'Berikut rencana tugas yang bisa kamu tambahkan ke list.'
+                : mb_substr($summary, 0, 1000),
+            'tasks' => $tasks,
+        ];
     }
 
     /**
@@ -274,6 +373,179 @@ class AiService
     }
 
     /**
+     * Normalize one task returned by the planning prompt.
+     *
+     * @return array{
+     *     title: string,
+     *     description: string|null,
+     *     quadrant: string,
+     *     is_important: bool,
+     *     is_urgent: bool,
+     *     deadline: string|null,
+     *     reason: string,
+     *     subtasks: list<array{
+     *         title: string,
+     *         quadrant: string,
+     *         is_important: bool,
+     *         is_urgent: bool
+     *     }>
+     * }|null
+     */
+    private function normalizePlanTask(mixed $item): ?array
+    {
+        if (! is_array($item)) {
+            return null;
+        }
+
+        $rawTitle = $item['title'] ?? $item['judul'] ?? null;
+        $title = is_string($rawTitle) ? trim($rawTitle) : '';
+
+        if ($title === '') {
+            return null;
+        }
+
+        $quadrant = $this->normalizeQuadrant(
+            $item['quadrant'] ?? $item['priority'] ?? null,
+            $item['is_important'] ?? $item['important'] ?? null,
+            $item['is_urgent'] ?? $item['urgent'] ?? null,
+        );
+
+        [$isImportant, $isUrgent] = $this->quadrantBooleans($quadrant);
+
+        $description = $item['description'] ?? $item['deskripsi'] ?? null;
+        $description = is_string($description) ? trim($description) : '';
+
+        $reason = $item['reason'] ?? $item['alasan'] ?? '';
+        $reason = is_string($reason) ? trim($reason) : '';
+
+        return [
+            'title' => mb_substr($title, 0, 255),
+            'description' => $description === '' ? null : mb_substr($description, 0, 5000),
+            'quadrant' => $quadrant,
+            'is_important' => $isImportant,
+            'is_urgent' => $isUrgent,
+            'deadline' => $this->normalizeDeadline($item['deadline'] ?? $item['tenggat'] ?? null),
+            'reason' => $reason === '' ? 'Tidak ada alasan dari AI.' : mb_substr($reason, 0, 240),
+            'subtasks' => $this->normalizePlanSubtasks(
+                $item['subtasks'] ?? $item['sub_tasks'] ?? [],
+                $quadrant,
+            ),
+        ];
+    }
+
+    /**
+     * Normalize subtasks returned by the planning prompt.
+     *
+     * @return list<array{
+     *     title: string,
+     *     quadrant: string,
+     *     is_important: bool,
+     *     is_urgent: bool
+     * }>
+     */
+    private function normalizePlanSubtasks(mixed $rawSubtasks, string $parentQuadrant): array
+    {
+        if (! is_array($rawSubtasks)) {
+            return [];
+        }
+
+        $subtasks = [];
+
+        foreach (array_slice(array_values($rawSubtasks), 0, 10) as $rawSubtask) {
+            if (is_string($rawSubtask)) {
+                $title = trim($rawSubtask);
+                $quadrant = $parentQuadrant;
+            } elseif (is_array($rawSubtask)) {
+                $rawTitle = $rawSubtask['title'] ?? $rawSubtask['judul'] ?? null;
+                $title = is_string($rawTitle) ? trim($rawTitle) : '';
+                $rawQuadrant = $rawSubtask['quadrant'] ?? $rawSubtask['priority'] ?? null;
+                $rawImportant = $rawSubtask['is_important'] ?? $rawSubtask['important'] ?? null;
+                $rawUrgent = $rawSubtask['is_urgent'] ?? $rawSubtask['urgent'] ?? null;
+
+                $quadrant = $rawQuadrant === null && $rawImportant === null && $rawUrgent === null
+                    ? $parentQuadrant
+                    : $this->normalizeQuadrant($rawQuadrant, $rawImportant, $rawUrgent);
+            } else {
+                continue;
+            }
+
+            if ($title === '') {
+                continue;
+            }
+
+            [$isImportant, $isUrgent] = $this->quadrantBooleans($quadrant);
+
+            $subtasks[] = [
+                'title' => mb_substr($title, 0, 255),
+                'quadrant' => $quadrant,
+                'is_important' => $isImportant,
+                'is_urgent' => $isUrgent,
+            ];
+        }
+
+        return $subtasks;
+    }
+
+    /**
+     * Normalize an Eisenhower quadrant from a label or a pair of booleans.
+     */
+    private function normalizeQuadrant(mixed $rawQuadrant, mixed $rawImportant = null, mixed $rawUrgent = null): string
+    {
+        if (is_string($rawQuadrant) && preg_match('/Q[1-4]/i', $rawQuadrant, $matches) === 1) {
+            return strtoupper($matches[0]);
+        }
+
+        $isImportant = filter_var($rawImportant, FILTER_VALIDATE_BOOLEAN);
+        $isUrgent = filter_var($rawUrgent, FILTER_VALIDATE_BOOLEAN);
+
+        return match (true) {
+            $isImportant && $isUrgent => 'Q1',
+            $isImportant => 'Q2',
+            $isUrgent => 'Q3',
+            default => 'Q4',
+        };
+    }
+
+    /**
+     * Convert a quadrant into its importance and urgency booleans.
+     *
+     * @return array{0: bool, 1: bool}
+     */
+    private function quadrantBooleans(string $quadrant): array
+    {
+        return match ($quadrant) {
+            'Q1' => [true, true],
+            'Q2' => [true, false],
+            'Q3' => [false, true],
+            default => [false, false],
+        };
+    }
+
+    /**
+     * Normalize an optional deadline returned by the AI.
+     */
+    private function normalizeDeadline(mixed $rawDeadline): ?string
+    {
+        if (! is_string($rawDeadline) || trim($rawDeadline) === '') {
+            return null;
+        }
+
+        $rawDeadline = trim($rawDeadline);
+
+        try {
+            $deadline = CarbonImmutable::parse($rawDeadline);
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDeadline) === 1) {
+            $deadline = $deadline->endOfDay();
+        }
+
+        return $deadline->toDateTimeString();
+    }
+
+    /**
      * Parse and validate the sorting JSON returned by the AI.
      *
      * @param  list<int>  $validIds
@@ -446,6 +718,38 @@ class AiService
         $value = config($key);
 
         return is_numeric($value) ? max(1, (int) $value) : $default;
+    }
+
+    /**
+     * Get the system prompt for turning a description into an ordered task plan.
+     */
+    private function planningSystemPrompt(): string
+    {
+        return <<<'PROMPT'
+Kamu adalah asisten perencana tugas untuk aplikasi Dikerjain.
+Pecah deskripsi pengguna menjadi tugas dan subtugas yang konkret, lalu urutkan tugas dari prioritas tertinggi ke terendah.
+Gunakan kuadran Eisenhower: Q1 = penting dan mendesak, Q2 = penting tetapi tidak mendesak, Q3 = tidak penting tetapi mendesak, Q4 = tidak penting dan tidak mendesak.
+Gunakan hanya informasi dari deskripsi pengguna. Jangan mengarang tugas, tanggal, atau data yang tidak disebut atau tersirat.
+Jika tidak ada tenggat, isi deadline dengan null. Jika ada waktu relatif seperti "besok" atau "minggu depan", ubah berdasarkan tanggal hari ini.
+Balas HANYA dengan JSON object valid tanpa markdown dan tanpa teks tambahan.
+Format:
+{
+  "summary": "ringkasan rencana prioritas, maksimal 3 kalimat",
+  "tasks": [
+    {
+      "title": "judul tugas",
+      "description": "deskripsi singkat atau null",
+      "quadrant": "Q1",
+      "deadline": "YYYY-MM-DDTHH:MM:SS" atau null,
+      "reason": "alasan prioritas, maksimal 20 kata",
+      "subtasks": [
+        {"title": "langkah kecil", "quadrant": "Q1"}
+      ]
+    }
+  ]
+}
+Sertakan 1 sampai 10 tugas. Maksimal 10 subtugas per tugas. Jangan mengulang tugas. Urutkan tasks dari prioritas tertinggi.
+PROMPT;
     }
 
     /**

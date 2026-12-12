@@ -26,202 +26,228 @@ class AiPageTest extends TestCase
             ->get(route('ai.index'))
             ->assertOk()
             ->assertSee('Asisten AI')
-            ->assertSee('Sortir Cerdas')
-            ->assertSee('Tanya Jawab')
-            ->assertSee('Belum ada percakapan')
-            ->assertSee('Belum ada tugas aktif');
+            ->assertSee('Ceritakan tugasmu')
+            ->assertSee('Belum ada rencana')
+            ->assertSee('Rencanakan dengan AI');
     }
 
-    public function test_it_shows_the_ai_sort_result(): void
+    public function test_it_shows_the_ai_plan_preview(): void
     {
         $user = User::factory()->create();
-        $task = Task::factory()->todo()->for($user)->create([
-            'title' => 'Tugas prioritas',
-        ]);
 
         $this->mock(AiService::class)
-            ->shouldReceive('sortTasks')
+            ->shouldReceive('planTasks')
             ->once()
-            ->with($user)
+            ->with($user, 'Besok kirim laporan.')
             ->andReturn([
-                [
-                    'id' => $task->id,
-                    'title' => $task->title,
-                    'reason' => 'Deadline paling dekat.',
+                'summary' => 'Kerjakan laporan lebih dulu.',
+                'tasks' => [
+                    [
+                        'title' => 'Kirim laporan',
+                        'description' => 'Laporan bulanan.',
+                        'quadrant' => 'Q1',
+                        'is_important' => true,
+                        'is_urgent' => true,
+                        'deadline' => now()->addDay()->toDateTimeString(),
+                        'reason' => 'Deadline paling dekat.',
+                        'subtasks' => [
+                            [
+                                'title' => 'Kumpulkan data',
+                                'quadrant' => 'Q1',
+                                'is_important' => true,
+                                'is_urgent' => true,
+                            ],
+                        ],
+                    ],
                 ],
             ]);
 
         $response = $this->actingAs($user)
             ->from(route('ai.index'))
-            ->post(route('ai.sort'));
+            ->post(route('ai.plan'), ['description' => 'Besok kirim laporan.']);
 
         $response->assertRedirect(route('ai.index'));
-        $response->assertSessionHas('status', 'Tugas berhasil diurutkan oleh AI.');
-        $response->assertSessionHas('ai_sort_result', [
-            [
-                'id' => $task->id,
-                'title' => 'Tugas prioritas',
-                'reason' => 'Deadline paling dekat.',
-            ],
-        ]);
+        $response->assertSessionHas('status', 'Rencana tugas berhasil dibuat. Cek dulu sebelum ditambahkan.');
+        $response->assertSessionHas('ai_task_draft');
 
         $this->get(route('ai.index'))
             ->assertOk()
-            ->assertSee('Tugas prioritas')
-            ->assertSee('Deadline paling dekat.');
+            ->assertSee('Kerjakan laporan lebih dulu.')
+            ->assertSee('Kirim laporan')
+            ->assertSee('Kumpulkan data')
+            ->assertSee('Deadline paling dekat.')
+            ->assertSee('Tambahkan ke list tugas');
     }
 
-    public function test_it_reports_when_there_are_no_active_tasks_to_sort(): void
+    public function test_it_handles_ai_plan_errors_friendly_and_keeps_the_description(): void
     {
         $user = User::factory()->create();
 
         $this->mock(AiService::class)
-            ->shouldReceive('sortTasks')
-            ->once()
-            ->with($user)
-            ->andReturn([]);
-
-        $response = $this->actingAs($user)
-            ->from(route('ai.index'))
-            ->post(route('ai.sort'));
-
-        $response->assertRedirect(route('ai.index'));
-        $response->assertSessionHas('status', 'Belum ada tugas aktif untuk diurutkan.');
-        $response->assertSessionMissing('ai_sort_result');
-    }
-
-    public function test_it_handles_ai_sort_errors_friendly(): void
-    {
-        $user = User::factory()->create();
-
-        $this->mock(AiService::class)
-            ->shouldReceive('sortTasks')
+            ->shouldReceive('planTasks')
             ->once()
             ->andThrow(AiServiceException::unavailable());
 
         $response = $this->actingAs($user)
             ->from(route('ai.index'))
-            ->post(route('ai.sort'));
+            ->post(route('ai.plan'), ['description' => 'Besok kirim laporan.']);
 
         $response->assertRedirect(route('ai.index'));
         $response->assertSessionHas('error', 'AI lagi sibuk, coba lagi.');
-        $response->assertSessionMissing('ai_sort_result');
-    }
-
-    public function test_it_keeps_the_chat_history_in_the_session(): void
-    {
-        $user = User::factory()->create();
-
-        $mock = $this->mock(AiService::class);
-        $mock->shouldReceive('ask')
-            ->once()
-            ->with($user, 'Mana dulu?', [])
-            ->andReturn('Kerjakan tugas Q1 dulu.');
-        $mock->shouldReceive('ask')
-            ->once()
-            ->with($user, 'Lalu apa?', [
-                ['role' => 'user', 'content' => 'Mana dulu?'],
-                ['role' => 'assistant', 'content' => 'Kerjakan tugas Q1 dulu.'],
-            ])
-            ->andReturn('Lanjut ke tugas Q2.');
-
-        $this->actingAs($user)
-            ->post(route('ai.ask'), ['question' => 'Mana dulu?'])
-            ->assertRedirect(route('ai.index'));
+        $response->assertSessionHasInput('description', 'Besok kirim laporan.');
+        $response->assertSessionMissing('ai_task_draft');
 
         $this->get(route('ai.index'))
             ->assertOk()
-            ->assertSee('Mana dulu?')
-            ->assertSee('Kerjakan tugas Q1 dulu.');
-
-        $this->post(route('ai.ask'), ['question' => 'Lalu apa?'])
-            ->assertRedirect(route('ai.index'));
-
-        $this->get(route('ai.index'))
-            ->assertOk()
-            ->assertSee('Lalu apa?')
-            ->assertSee('Lanjut ke tugas Q2.');
+            ->assertSee('Besok kirim laporan.');
     }
 
-    public function test_it_validates_the_ai_question(): void
+    public function test_it_validates_the_task_description(): void
     {
         $user = User::factory()->create();
 
         $this->mock(AiService::class)
-            ->shouldNotReceive('ask');
+            ->shouldNotReceive('planTasks');
 
         $this->actingAs($user)
             ->from(route('ai.index'))
-            ->post(route('ai.ask'), ['question' => '   '])
+            ->post(route('ai.plan'), ['description' => '   '])
             ->assertRedirect(route('ai.index'))
-            ->assertSessionHasErrors('question');
+            ->assertSessionHasErrors('description');
 
         $this->from(route('ai.index'))
-            ->post(route('ai.ask'), ['question' => str_repeat('a', 1001)])
+            ->post(route('ai.plan'), ['description' => str_repeat('a', 5001)])
             ->assertRedirect(route('ai.index'))
-            ->assertSessionHasErrors('question');
+            ->assertSessionHasErrors('description');
     }
 
-    public function test_it_handles_ai_chat_errors_friendly_and_keeps_the_question(): void
-    {
-        $user = User::factory()->create();
-
-        $this->mock(AiService::class)
-            ->shouldReceive('ask')
-            ->once()
-            ->andThrow(AiServiceException::unavailable());
-
-        $response = $this->actingAs($user)
-            ->from(route('ai.index'))
-            ->post(route('ai.ask'), ['question' => 'Mana dulu?']);
-
-        $response->assertRedirect(route('ai.index'));
-        $response->assertSessionHas('error', 'AI lagi sibuk, coba lagi.');
-        $response->assertSessionHasInput('question', 'Mana dulu?');
-        $response->assertSessionMissing('ai_chat');
-
-        $this->get(route('ai.index'))
-            ->assertOk()
-            ->assertSee('Mana dulu?');
-    }
-
-    public function test_it_clears_ai_history(): void
+    public function test_it_adds_the_draft_to_the_task_list(): void
     {
         $user = User::factory()->create();
 
         $this->actingAs($user)
             ->withSession([
-                'ai_chat' => [
-                    ['role' => 'user', 'content' => 'Halo'],
+                'ai_task_draft' => [
+                    'source' => 'Besok kirim laporan.',
+                    'summary' => 'Kerjakan laporan lebih dulu.',
+                    'tasks' => [
+                        [
+                            'title' => 'Kirim laporan',
+                            'description' => 'Laporan bulanan.',
+                            'quadrant' => 'Q1',
+                            'is_important' => true,
+                            'is_urgent' => true,
+                            'deadline' => now()->addDay()->toDateTimeString(),
+                            'reason' => 'Deadline paling dekat.',
+                            'subtasks' => [
+                                [
+                                    'title' => 'Kumpulkan data',
+                                    'quadrant' => 'Q1',
+                                    'is_important' => true,
+                                    'is_urgent' => true,
+                                ],
+                                [
+                                    'title' => 'Tulis ringkasan',
+                                    'quadrant' => 'Q2',
+                                    'is_important' => true,
+                                    'is_urgent' => false,
+                                ],
+                            ],
+                        ],
+                    ],
                 ],
-                'ai_sort_result' => [
-                    ['id' => 1, 'title' => 'Tugas', 'reason' => 'Alasan'],
+            ])
+            ->post(route('ai.tasks.store'))
+            ->assertRedirect(route('tasks.index'))
+            ->assertSessionHas('status', 'Tugas berhasil ditambahkan ke list.')
+            ->assertSessionMissing('ai_task_draft');
+
+        $task = Task::query()->where('user_id', $user->id)->firstOrFail();
+        $subtasks = $task->subtasks()->orderBy('id')->get();
+
+        $this->assertSame('Kirim laporan', $task->title);
+        $this->assertSame('Laporan bulanan.', $task->description);
+        $this->assertTrue($task->is_important);
+        $this->assertTrue($task->is_urgent);
+        $this->assertSame('todo', $task->status);
+        $this->assertNotNull($task->deadline);
+        $this->assertSame(['Kumpulkan data', 'Tulis ringkasan'], $subtasks->pluck('title')->all());
+        $this->assertTrue($subtasks[0]->is_important);
+        $this->assertFalse($subtasks[1]->is_urgent);
+    }
+
+    public function test_it_does_not_add_an_empty_draft(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('ai.tasks.store'))
+            ->assertRedirect(route('ai.index'))
+            ->assertSessionHas('error', 'Belum ada rencana tugas untuk ditambahkan.');
+
+        $this->assertDatabaseCount('tasks', 0);
+    }
+
+    public function test_it_clears_the_draft(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->withSession([
+                'ai_task_draft' => [
+                    'source' => 'Besok kirim laporan.',
+                    'summary' => 'Kerjakan laporan lebih dulu.',
+                    'tasks' => [
+                        [
+                            'title' => 'Kirim laporan',
+                            'description' => null,
+                            'quadrant' => 'Q1',
+                            'is_important' => true,
+                            'is_urgent' => true,
+                            'deadline' => null,
+                            'reason' => 'Deadline paling dekat.',
+                            'subtasks' => [],
+                        ],
+                    ],
                 ],
             ])
             ->post(route('ai.clear'))
             ->assertRedirect(route('ai.index'))
-            ->assertSessionMissing('ai_chat')
-            ->assertSessionMissing('ai_sort_result')
-            ->assertSessionHas('status', 'Riwayat AI dibersihkan.');
+            ->assertSessionMissing('ai_task_draft')
+            ->assertSessionHas('status', 'Rencana AI dibersihkan.');
     }
 
-    public function test_ai_requests_are_throttled_to_twenty_per_minute(): void
+    public function test_ai_plan_requests_are_throttled_to_twenty_per_minute(): void
     {
         $user = User::factory()->create();
 
         $this->mock(AiService::class)
-            ->shouldReceive('ask')
+            ->shouldReceive('planTasks')
             ->times(20)
-            ->andReturn('Jawaban AI.');
+            ->andReturn([
+                'summary' => 'Rencana.',
+                'tasks' => [
+                    [
+                        'title' => 'Tugas',
+                        'description' => null,
+                        'quadrant' => 'Q4',
+                        'is_important' => false,
+                        'is_urgent' => false,
+                        'deadline' => null,
+                        'reason' => 'Alasan.',
+                        'subtasks' => [],
+                    ],
+                ],
+            ]);
 
         $this->actingAs($user);
 
         for ($attempt = 0; $attempt < 20; $attempt++) {
-            $this->post(route('ai.ask'), ['question' => "Pertanyaan {$attempt}"])
+            $this->post(route('ai.plan'), ['description' => "Deskripsi {$attempt}"])
                 ->assertRedirect(route('ai.index'));
         }
 
-        $this->post(route('ai.ask'), ['question' => 'Pertanyaan terakhir'])
+        $this->post(route('ai.plan'), ['description' => 'Deskripsi terakhir'])
             ->assertStatus(429);
     }
 }

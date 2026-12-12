@@ -39,10 +39,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/ai', [AiController::class, 'index'])->name('ai.index');
 
     Route::middleware('throttle:20,1')->group(function () {
-        Route::post('/ai/sort', [AiController::class, 'sort'])->name('ai.sort');
-        Route::post('/ai/ask', [AiController::class, 'ask'])->name('ai.ask');
+        Route::post('/ai/plan', [AiController::class, 'plan'])->name('ai.plan');
     });
 
+    Route::post('/ai/tasks', [AiController::class, 'store'])->name('ai.tasks.store');
     Route::post('/ai/clear', [AiController::class, 'clear'])->name('ai.clear');
 
     // === B: Gugun ===
