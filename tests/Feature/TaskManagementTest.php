@@ -169,6 +169,43 @@ class TaskManagementTest extends TestCase
         $this->assertDatabaseCount('subtasks', 2);
     }
 
+    public function test_task_index_shows_rarity_and_only_the_users_tasks(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas legendaris',
+            'is_important' => true,
+            'is_urgent' => true,
+            'deadline' => now()->addDay(),
+        ]);
+
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas biasa',
+            'is_important' => false,
+            'is_urgent' => false,
+            'deadline' => null,
+        ]);
+
+        Task::factory()->todo()->for($otherUser)->create([
+            'title' => 'Tugas orang lain',
+            'is_important' => true,
+            'is_urgent' => true,
+            'deadline' => now()->addDay(),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('tasks.index'));
+
+        $response->assertOk();
+        $response->assertSee('Tugas legendaris');
+        $response->assertSee('Tugas biasa');
+        $response->assertSee('Legendary');
+        $response->assertSee('Common');
+        $response->assertSee('Tampilan daftar');
+        $response->assertDontSee('Tugas orang lain');
+    }
+
     public function test_user_cannot_edit_or_update_another_users_task(): void
     {
         $owner = User::factory()->create();

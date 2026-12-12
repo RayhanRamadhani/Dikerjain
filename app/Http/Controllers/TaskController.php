@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Task;
+use App\Support\TaskRarity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -27,7 +28,11 @@ class TaskController extends Controller
             ])
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate(12);
+            ->paginate(12)
+            ->through(fn (Task $task): array => [
+                'task' => $task,
+                'rarity' => TaskRarity::for($task),
+            ]);
 
         return view('tasks.index', [
             'tasks' => $tasks,
