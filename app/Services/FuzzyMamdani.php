@@ -7,7 +7,7 @@ class FuzzyMamdani
     /**
      * Evaluate work readiness using Mamdani fuzzy inference (3 inputs, 27 rules).
      *
-     * @return array{score: float, label: string, advice: string}
+     * @return array{score: float, label: string, advice: string, recommended_minutes: int}
      */
     public static function evaluate(float $energy, float $stress, float $workload): array
     {
@@ -42,12 +42,13 @@ class FuzzyMamdani
         }
 
         $score = round(self::defuzzifyCentroid($aggregated), 2);
-        [$label, $advice] = self::interpretScore($score);
+        [$label, $advice, $recommendedMinutes] = self::interpretScore($score);
 
         return [
             'score' => $score,
             'label' => $label,
             'advice' => $advice,
+            'recommended_minutes' => $recommendedMinutes,
         ];
     }
 
@@ -122,21 +123,33 @@ class FuzzyMamdani
     }
 
     /**
-     * Map a readiness score (0-100) to its human-readable label and advice.
+     * Map a readiness score (0-100) to its label, advice, and recommended session duration in minutes.
      *
-     * @return array{0: string, 1: string}
+     * @return array{0: string, 1: string, 2: int}
      */
     private static function interpretScore(float $score): array
     {
+        if ($score < 25.0) {
+            return ['Perlu istirahat', 'Kerjakan tugas sangat ringan / Q4 maksimal 15 menit, atau istirahat dulu.', 15];
+        }
+
         if ($score < 40.0) {
-            return ['Perlu istirahat', 'Kerjakan tugas ringan / Q4 saja, atau rehat dulu'];
+            return ['Perlu istirahat', 'Kerjakan tugas ringan / Q4 sekitar 25 menit, lalu rehat sejenak.', 25];
+        }
+
+        if ($score < 55.0) {
+            return ['Lumayan', 'Kerjakan tugas Q2/Q3 dalam sesi pendek sekitar 30 menit.', 30];
         }
 
         if ($score < 70.0) {
-            return ['Lumayan', 'Kerjakan tugas Q2/Q3, sesi pendek'];
+            return ['Lumayan', 'Kerjakan tugas Q2/Q3 dengan fokus sekitar 45 menit, lalu istirahat 5–10 menit.', 45];
         }
 
-        return ['Siap tancap gas', 'Gas tugas Q1 yang berat'];
+        if ($score < 85.0) {
+            return ['Siap tancap gas', 'Gas tugas Q1 selama sekitar 60 menit penuh sebelum jeda singkat.', 60];
+        }
+
+        return ['Siap tancap gas', 'Kondisi prima! Kamu bisa fokus deep work tugas Q1 selama 90 menit.', 90];
     }
 
     private static function triangle(float $x, float $a, float $b, float $c): float
