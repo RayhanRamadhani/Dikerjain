@@ -18,6 +18,20 @@ class Task extends Model
     use HasFactory;
 
     /**
+     * The statuses a task can have.
+     *
+     * @var list<string>
+     */
+    public const STATUSES = ['todo', 'doing', 'done'];
+
+    /**
+     * The Eisenhower quadrants a task can belong to.
+     *
+     * @var list<string>
+     */
+    public const QUADRANTS = ['Q1', 'Q2', 'Q3', 'Q4'];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -59,6 +73,19 @@ class Task extends Model
                 ELSE 4
             END',
         );
+    }
+
+    /**
+     * Filter tasks by their Eisenhower quadrant.
+     */
+    public function scopeInQuadrant(Builder $query, string $quadrant): Builder
+    {
+        return match ($quadrant) {
+            'Q1' => $query->where('is_important', true)->where('is_urgent', true),
+            'Q2' => $query->where('is_important', true)->where('is_urgent', false),
+            'Q3' => $query->where('is_important', false)->where('is_urgent', true),
+            'Q4' => $query->where('is_important', false)->where('is_urgent', false),
+        };
     }
 
     /**

@@ -20,8 +20,16 @@ class TaskController extends Controller
      */
     public function index(Request $request): View
     {
+        $status = $request->string('status')->toString();
+        $status = in_array($status, Task::STATUSES, true) ? $status : null;
+
+        $quadrant = $request->string('quadrant')->toString();
+        $quadrant = in_array($quadrant, Task::QUADRANTS, true) ? $quadrant : null;
+
         $tasks = $request->user()
             ->tasks()
+            ->when($status !== null, fn ($query) => $query->where('status', $status))
+            ->when($quadrant !== null, fn ($query) => $query->inQuadrant($quadrant))
             ->withCount([
                 'subtasks',
                 'subtasks as completed_subtasks_count' => fn ($query) => $query->where('is_done', true),
@@ -32,6 +40,7 @@ class TaskController extends Controller
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(12)
+            ->withQueryString()
             ->through(fn (Task $task): array => [
                 'task' => $task,
                 'rarity' => TaskRarity::for($task),
@@ -39,6 +48,24 @@ class TaskController extends Controller
 
         return view('tasks.index', [
             'tasks' => $tasks,
+            'statusFilter' => $status,
+            'quadrantFilter' => $quadrant,
+            'hasFilters' => $status !== null || $quadrant !== null,
+        ]);
+    }
+
+    /**
+     * Display the task details.
+     */
+    public function show(Task $task): View
+    {
+        Gate::authorize('view', $task);
+
+        $task->load('subtasks');
+
+        return view('tasks.show', [
+            'task' => $task,
+            'rarity' => TaskRarity::for($task),
         ]);
     }
 
@@ -100,6 +127,38 @@ class TaskController extends Controller
         return redirect()
             ->route('tasks.index')
             ->with('status', 'Tugas berhasil diperbarui.');
+    }
+
+    /**
+     * Mark the task as finished.
+     */
+    public function complete(Task $task): RedirectResponse
+    {
+        Gate::authorize('update', $task);
+
+        if ($task->status !== 'done') {
+            $task->update([
+                'status' => 'done',
+                'completed_at' => now(),
+            ]);
+        }
+
+        return back()->with('status', 'Tugas ditandai selesai.');
+    }
+
+    /**
+     * Reopen a finished task.
+     */
+    public function reopen(Task $task): RedirectResponse
+    {
+        Gate::authorize('update', $task);
+
+        $task->update([
+            'status' => 'todo',
+            'completed_at' => null,
+        ]);
+
+        return back()->with('status', 'Tugas dibuka lagi.');
     }
 
     /**

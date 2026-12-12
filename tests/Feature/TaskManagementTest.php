@@ -14,9 +14,13 @@ class TaskManagementTest extends TestCase
 
     public function test_guests_are_redirected_from_task_pages(): void
     {
+        $task = Task::factory()->create();
+
         $this->get(route('tasks.index'))->assertRedirect(route('login'));
         $this->get(route('tasks.create'))->assertRedirect(route('login'));
+        $this->get(route('tasks.show', $task))->assertRedirect(route('login'));
         $this->post(route('tasks.store'), ['title' => 'Tugas'])->assertRedirect(route('login'));
+        $this->patch(route('tasks.complete', $task))->assertRedirect(route('login'));
     }
 
     public function test_authenticated_user_can_view_create_form(): void
@@ -147,6 +151,40 @@ class TaskManagementTest extends TestCase
         $response->assertSee('Langkah lama');
     }
 
+    public function test_user_can_view_task_details_with_ordered_subtasks(): void
+    {
+        $user = User::factory()->create();
+        $task = Task::factory()->todo()->for($user)->create([
+            'title' => 'Detail tugas',
+            'description' => 'Deskripsi lengkap.',
+            'is_important' => true,
+            'is_urgent' => false,
+        ]);
+
+        Subtask::factory()->for($task)->create([
+            'title' => 'Subtugas Q4',
+            'is_important' => false,
+            'is_urgent' => false,
+        ]);
+        Subtask::factory()->for($task)->create([
+            'title' => 'Subtugas Q1',
+            'is_important' => true,
+            'is_urgent' => true,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('tasks.show', $task));
+
+        $response->assertOk();
+        $response->assertViewIs('tasks.show');
+        $response->assertSee('Detail tugas');
+        $response->assertSee('Deskripsi lengkap.');
+        $response->assertSeeInOrder([
+            'Subtugas Q1',
+            'Subtugas Q4',
+        ]);
+        $response->assertSee('Tandai selesai');
+    }
+
     public function test_user_can_update_task_and_sync_subtasks(): void
     {
         $user = User::factory()->create();
@@ -251,6 +289,84 @@ class TaskManagementTest extends TestCase
         $response->assertDontSee('Tugas orang lain');
     }
 
+    public function test_task_index_filters_tasks_by_status(): void
+    {
+        $user = User::factory()->create();
+
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas belum',
+        ]);
+        Task::factory()->for($user)->create([
+            'title' => 'Tugas dikerjakan',
+            'status' => 'doing',
+            'completed_at' => null,
+        ]);
+        Task::factory()->done()->for($user)->create([
+            'title' => 'Tugas selesai',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('tasks.index', [
+            'status' => 'doing',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Tugas dikerjakan');
+        $response->assertDontSee('Tugas belum');
+        $response->assertDontSee('Tugas selesai');
+    }
+
+    public function test_task_index_filters_tasks_by_quadrant(): void
+    {
+        $user = User::factory()->create();
+
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas Q1',
+            'is_important' => true,
+            'is_urgent' => true,
+        ]);
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas Q2',
+            'is_important' => true,
+            'is_urgent' => false,
+        ]);
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas Q3',
+            'is_important' => false,
+            'is_urgent' => true,
+        ]);
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas Q4',
+            'is_important' => false,
+            'is_urgent' => false,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('tasks.index', [
+            'quadrant' => 'Q2',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Tugas Q2');
+        $response->assertDontSee('Tugas Q1');
+        $response->assertDontSee('Tugas Q3');
+        $response->assertDontSee('Tugas Q4');
+    }
+
+    public function test_task_index_ignores_invalid_filters(): void
+    {
+        $user = User::factory()->create();
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas tetap tampil',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('tasks.index', [
+            'status' => 'invalid',
+            'quadrant' => 'Q9',
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Tugas tetap tampil');
+    }
+
     public function test_task_index_orders_tasks_by_quadrant_then_nearest_deadline(): void
     {
         $user = User::factory()->create();
@@ -333,6 +449,92 @@ class TaskManagementTest extends TestCase
             'Subtugas Q3',
             'Subtugas Q4',
         ], $task->subtasks()->pluck('title')->all());
+    }
+
+    public function test_user_can_mark_task_as_done_and_reopen_it(): void
+    {
+        $user = User::factory()->create();
+        $task = Task::factory()->todo()->for($user)->create([
+            'completed_at' => null,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->from(route('tasks.index'))
+            ->patch(route('tasks.complete', $task));
+
+        $response->assertRedirect(route('tasks.index'));
+        $response->assertSessionHas('status');
+
+        $task->refresh();
+
+        $this->assertSame('done', $task->status);
+        $this->assertNotNull($task->completed_at);
+
+        $response = $this->actingAs($user)
+            ->from(route('tasks.show', $task))
+            ->patch(route('tasks.reopen', $task));
+
+        $response->assertRedirect(route('tasks.show', $task));
+        $response->assertSessionHas('status');
+
+        $task->refresh();
+
+        $this->assertSame('todo', $task->status);
+        $this->assertNull($task->completed_at);
+    }
+
+    public function test_user_can_toggle_subtask_completion(): void
+    {
+        $user = User::factory()->create();
+        $task = Task::factory()->todo()->for($user)->create();
+        $subtask = Subtask::factory()->for($task)->create([
+            'is_done' => false,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->patch(route('tasks.subtasks.toggle', [$task, $subtask]));
+
+        $response->assertRedirect(route('tasks.show', $task));
+        $response->assertSessionHas('status');
+
+        $this->assertTrue($subtask->refresh()->is_done);
+
+        $this->actingAs($user)
+            ->patch(route('tasks.subtasks.toggle', [$task, $subtask]))
+            ->assertRedirect(route('tasks.show', $task));
+
+        $this->assertFalse($subtask->refresh()->is_done);
+    }
+
+    public function test_user_cannot_view_or_change_another_users_task(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $task = Task::factory()->todo()->for($owner)->create([
+            'title' => 'Milik orang lain',
+        ]);
+        $subtask = Subtask::factory()->for($task)->create([
+            'is_done' => false,
+        ]);
+
+        $this->actingAs($otherUser)
+            ->get(route('tasks.show', $task))
+            ->assertForbidden();
+
+        $this->actingAs($otherUser)
+            ->patch(route('tasks.complete', $task))
+            ->assertForbidden();
+
+        $this->actingAs($otherUser)
+            ->patch(route('tasks.reopen', $task))
+            ->assertForbidden();
+
+        $this->actingAs($otherUser)
+            ->patch(route('tasks.subtasks.toggle', [$task, $subtask]))
+            ->assertForbidden();
+
+        $this->assertSame('todo', $task->fresh()->status);
+        $this->assertFalse($subtask->fresh()->is_done);
     }
 
     public function test_user_cannot_edit_or_update_another_users_task(): void
