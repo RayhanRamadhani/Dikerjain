@@ -63,9 +63,8 @@
                             rows="6"
                             maxlength="5000"
                             required
-                            class="block w-full rounded-md border-gray-300 bg-white text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:placeholder:text-gray-500"
+                            class="block w-full rounded-md border-gray-300 bg-white text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:placeholder:text-gray-500"
                             placeholder="{{ __('Contoh: Besok aku harus kirim laporan bulanan. Aku juga perlu belajar fuzzy untuk tugas besar minggu depan, dan cek email klien.') }}"
-                            x-bind:disabled="loading"
                         >{{ old('description', $draft['source'] ?? '') }}</textarea>
 
                         <x-input-error :messages="$errors->get('description')" class="mt-2" />
