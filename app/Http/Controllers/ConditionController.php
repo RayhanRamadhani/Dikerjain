@@ -27,17 +27,32 @@ class ConditionController extends Controller
 
         $latestLog = $history->first();
 
-        $latestAdvice = session('condition_result.advice');
+        $activeQuadrants = $user->tasks()
+            ->where('status', '!=', 'done')
+            ->select(['is_important', 'is_urgent'])
+            ->get()
+            ->pluck('quadrant')
+            ->unique()
+            ->values()
+            ->all();
+
+        $latestAdvice = null;
         $recommendedMinutes = session('condition_result.recommended_minutes');
 
-        if (($latestAdvice === null || $recommendedMinutes === null) && $latestLog !== null) {
-            $evaluated = FuzzyMamdani::evaluate(
-                energy: (float) $latestLog->energy,
-                stress: (float) $latestLog->stress,
-                workload: (float) $latestLog->workload,
+        if ($latestLog !== null) {
+            if ($recommendedMinutes === null) {
+                $recommendedMinutes = FuzzyMamdani::evaluate(
+                    energy: (float) $latestLog->energy,
+                    stress: (float) $latestLog->stress,
+                    workload: (float) $latestLog->workload,
+                )['recommended_minutes'];
+            }
+
+            $latestAdvice = FuzzyMamdani::contextualAdvice(
+                score: (float) $latestLog->score,
+                availableQuadrants: $activeQuadrants,
+                recommendedMinutes: (int) $recommendedMinutes,
             );
-            $latestAdvice ??= $evaluated['advice'];
-            $recommendedMinutes ??= $evaluated['recommended_minutes'];
         }
 
         return view('condition.index', [
