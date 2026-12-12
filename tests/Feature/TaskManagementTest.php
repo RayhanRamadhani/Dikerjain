@@ -251,22 +251,42 @@ class TaskManagementTest extends TestCase
         $response->assertDontSee('Tugas orang lain');
     }
 
-    public function test_task_index_orders_tasks_by_nearest_deadline(): void
+    public function test_task_index_orders_tasks_by_quadrant_then_nearest_deadline(): void
     {
         $user = User::factory()->create();
 
         Task::factory()->todo()->for($user)->create([
-            'title' => 'Tugas tanpa deadline',
+            'title' => 'Tugas Q4 cepat',
+            'is_important' => false,
+            'is_urgent' => false,
+            'deadline' => now()->addDay(),
+        ]);
+
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas Q3 cepat',
+            'is_important' => false,
+            'is_urgent' => true,
+            'deadline' => now()->addDay(),
+        ]);
+
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas Q2 tanpa deadline',
+            'is_important' => true,
+            'is_urgent' => false,
             'deadline' => null,
         ]);
 
         Task::factory()->todo()->for($user)->create([
-            'title' => 'Tugas jauh',
+            'title' => 'Tugas Q1 jauh',
+            'is_important' => true,
+            'is_urgent' => true,
             'deadline' => now()->addDays(10),
         ]);
 
         Task::factory()->todo()->for($user)->create([
-            'title' => 'Tugas dekat',
+            'title' => 'Tugas Q1 dekat',
+            'is_important' => true,
+            'is_urgent' => true,
             'deadline' => now()->addDay(),
         ]);
 
@@ -274,10 +294,45 @@ class TaskManagementTest extends TestCase
 
         $response->assertOk();
         $response->assertSeeInOrder([
-            'Tugas dekat',
-            'Tugas jauh',
-            'Tugas tanpa deadline',
+            'Tugas Q1 dekat',
+            'Tugas Q1 jauh',
+            'Tugas Q2 tanpa deadline',
+            'Tugas Q3 cepat',
+            'Tugas Q4 cepat',
         ]);
+    }
+
+    public function test_subtasks_are_ordered_by_quadrant(): void
+    {
+        $task = Task::factory()->create();
+
+        Subtask::factory()->for($task)->create([
+            'title' => 'Subtugas Q4',
+            'is_important' => false,
+            'is_urgent' => false,
+        ]);
+        Subtask::factory()->for($task)->create([
+            'title' => 'Subtugas Q2',
+            'is_important' => true,
+            'is_urgent' => false,
+        ]);
+        Subtask::factory()->for($task)->create([
+            'title' => 'Subtugas Q1',
+            'is_important' => true,
+            'is_urgent' => true,
+        ]);
+        Subtask::factory()->for($task)->create([
+            'title' => 'Subtugas Q3',
+            'is_important' => false,
+            'is_urgent' => true,
+        ]);
+
+        $this->assertSame([
+            'Subtugas Q1',
+            'Subtugas Q2',
+            'Subtugas Q3',
+            'Subtugas Q4',
+        ], $task->subtasks()->pluck('title')->all());
     }
 
     public function test_user_cannot_edit_or_update_another_users_task(): void
