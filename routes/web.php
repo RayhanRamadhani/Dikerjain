@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\ConditionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SubtaskController;
@@ -33,6 +34,16 @@ Route::middleware('auth')->group(function () {
     Route::patch('/tasks/{task}/subtasks/{subtask}/toggle', [SubtaskController::class, 'toggle'])
         ->scopeBindings()
         ->name('tasks.subtasks.toggle');
+
+    // === A: AI ===
+    Route::get('/ai', [AiController::class, 'index'])->name('ai.index');
+
+    Route::middleware('throttle:20,1')->group(function () {
+        Route::post('/ai/sort', [AiController::class, 'sort'])->name('ai.sort');
+        Route::post('/ai/ask', [AiController::class, 'ask'])->name('ai.ask');
+    });
+
+    Route::post('/ai/clear', [AiController::class, 'clear'])->name('ai.clear');
 
     // === B: Gugun ===
     Route::get('/condition', [ConditionController::class, 'index'])->name('condition.index');
