@@ -2,13 +2,18 @@
 
 namespace App\Models;
 
+use Database\Factories\ConditionLogFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['user_id', 'energy', 'stress', 'workload', 'score', 'label'])]
 class ConditionLog extends Model
 {
+    /** @use HasFactory<ConditionLogFactory> */
+    use HasFactory;
+
     /**
      * The name of the "updated at" column.
      *
