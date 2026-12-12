@@ -4,6 +4,7 @@ use App\Http\Controllers\ConditionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SubtaskController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TimerController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -37,6 +38,8 @@ Route::middleware('auth')->group(function () {
     // === B: Gugun ===
     Route::get('/condition', [ConditionController::class, 'index'])->name('condition.index');
     Route::post('/condition', [ConditionController::class, 'store'])->name('condition.store');
+    Route::post('/tasks/{task}/timer/start', [TimerController::class, 'start'])->name('tasks.timer.start');
+    Route::post('/timer/stop', [TimerController::class, 'stop'])->name('timer.stop');
 });
 
 require __DIR__.'/auth.php';

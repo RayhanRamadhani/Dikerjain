@@ -111,4 +111,12 @@ class Task extends Model
     {
         return $this->hasMany(TimeLog::class);
     }
+
+    /**
+     * Return total completed stopwatch duration in seconds for this task.
+     */
+    public function totalSeconds(): int
+    {
+        return (int) $this->timeLogs()->sum('duration_seconds');
+    }
 }
