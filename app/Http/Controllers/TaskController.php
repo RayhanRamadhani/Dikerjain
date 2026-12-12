@@ -26,6 +26,8 @@ class TaskController extends Controller
                 'subtasks',
                 'subtasks as completed_subtasks_count' => fn ($query) => $query->where('is_done', true),
             ])
+            ->orderByRaw('deadline IS NULL')
+            ->orderBy('deadline')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->paginate(12)

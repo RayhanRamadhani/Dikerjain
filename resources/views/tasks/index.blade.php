@@ -116,17 +116,11 @@
                                 : 0;
                         @endphp
 
-                        <article class="group relative flex h-full flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-br p-5 transition duration-300 hover:-translate-y-0.5 {{ $rarity['border'] }} {{ $rarity['surface'] }} {{ $rarity['glow'] }} {{ $rarity['hoverGlow'] }}">
-                            <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r {{ $rarity['accent'] }}"></div>
+                        <article class="relative flex h-full flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-br p-5 transition duration-300 hover:-translate-y-0.5 {{ $rarity['border'] }} {{ $rarity['surface'] }} {{ $rarity['glow'] }} {{ $rarity['hoverGlow'] }}">
 
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider {{ $rarity['badge'] }}">
-                                            <span class="text-[8px] leading-none">◆</span>
-                                            {{ $rarity['label'] }}
-                                        </span>
-
                                         <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $statusClasses }}">
                                             {{ $statusLabel }}
                                         </span>

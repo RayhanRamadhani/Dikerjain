@@ -58,11 +58,24 @@ class TaskRarityTest extends TestCase
         ];
 
         foreach ($tiers as $rarity) {
-            $classes = implode(' ', Arr::except($rarity, ['key', 'label']));
+            $classes = implode(' ', Arr::except($rarity, ['key']));
 
             $this->assertStringNotContainsString('red-', $classes);
             $this->assertStringNotContainsString('rose-', $classes);
         }
+    }
+
+    public function test_only_epic_and_legendary_tasks_have_a_glow(): void
+    {
+        $common = TaskRarity::for($this->task(false, false, null));
+        $rare = TaskRarity::for($this->task(true, false, null));
+        $epic = TaskRarity::for($this->task(true, true, null));
+        $legendary = TaskRarity::for($this->task(true, true, now()->addDay()->toDateTimeString()));
+
+        $this->assertSame('', $common['glow']);
+        $this->assertSame('', $rare['glow']);
+        $this->assertNotSame('', $epic['glow']);
+        $this->assertNotSame('', $legendary['glow']);
     }
 
     private function task(bool $important, bool $urgent, ?string $deadline, string $status = 'todo'): Task

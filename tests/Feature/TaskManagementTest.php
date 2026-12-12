@@ -169,7 +169,7 @@ class TaskManagementTest extends TestCase
         $this->assertDatabaseCount('subtasks', 2);
     }
 
-    public function test_task_index_shows_rarity_and_only_the_users_tasks(): void
+    public function test_task_index_only_shows_the_users_tasks(): void
     {
         $user = User::factory()->create();
         $otherUser = User::factory()->create();
@@ -200,10 +200,37 @@ class TaskManagementTest extends TestCase
         $response->assertOk();
         $response->assertSee('Tugas legendaris');
         $response->assertSee('Tugas biasa');
-        $response->assertSee('Legendary');
-        $response->assertSee('Common');
         $response->assertSee('Tampilan daftar');
         $response->assertDontSee('Tugas orang lain');
+    }
+
+    public function test_task_index_orders_tasks_by_nearest_deadline(): void
+    {
+        $user = User::factory()->create();
+
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas tanpa deadline',
+            'deadline' => null,
+        ]);
+
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas jauh',
+            'deadline' => now()->addDays(10),
+        ]);
+
+        Task::factory()->todo()->for($user)->create([
+            'title' => 'Tugas dekat',
+            'deadline' => now()->addDay(),
+        ]);
+
+        $response = $this->actingAs($user)->get(route('tasks.index'));
+
+        $response->assertOk();
+        $response->assertSeeInOrder([
+            'Tugas dekat',
+            'Tugas jauh',
+            'Tugas tanpa deadline',
+        ]);
     }
 
     public function test_user_cannot_edit_or_update_another_users_task(): void
