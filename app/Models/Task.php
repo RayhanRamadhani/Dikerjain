@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'title', 'description', 'deadline', 'is_important', 'is_urgent', 'status', 'completed_at'])]
+#[Fillable(['user_id', 'title', 'description', 'start_date', 'deadline', 'is_important', 'is_urgent', 'status', 'completed_at'])]
 class Task extends Model
 {
     /** @use HasFactory<TaskFactory> */
@@ -23,6 +23,7 @@ class Task extends Model
     protected function casts(): array
     {
         return [
+            'start_date' => 'datetime',
             'deadline' => 'datetime',
             'is_important' => 'boolean',
             'is_urgent' => 'boolean',
