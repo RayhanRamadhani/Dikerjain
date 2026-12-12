@@ -45,6 +45,48 @@
         subtasks: @js($subtaskRows),
         isImportant: {{ $isImportant ? 'true' : 'false' }},
         isUrgent: {{ $isUrgent ? 'true' : 'false' }},
+        quadrantOptions: [
+            {
+                code: 'Q1',
+                title: 'Penting + Mendesak',
+                description: 'Kerjakan sekarang',
+                important: true,
+                urgent: true,
+                badgeClasses: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+                selectedClasses: 'border-rose-400 bg-rose-50 ring-2 ring-rose-500/20 dark:border-rose-500/50 dark:bg-rose-500/10',
+                iconClasses: 'text-rose-600 dark:text-rose-400',
+            },
+            {
+                code: 'Q2',
+                title: 'Penting + Tidak mendesak',
+                description: 'Jadwalkan',
+                important: true,
+                urgent: false,
+                badgeClasses: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
+                selectedClasses: 'border-indigo-400 bg-indigo-50 ring-2 ring-indigo-500/20 dark:border-indigo-500/50 dark:bg-indigo-500/10',
+                iconClasses: 'text-indigo-600 dark:text-indigo-400',
+            },
+            {
+                code: 'Q3',
+                title: 'Tidak penting + Mendesak',
+                description: 'Delegasikan',
+                important: false,
+                urgent: true,
+                badgeClasses: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+                selectedClasses: 'border-amber-400 bg-amber-50 ring-2 ring-amber-500/20 dark:border-amber-500/50 dark:bg-amber-500/10',
+                iconClasses: 'text-amber-600 dark:text-amber-400',
+            },
+            {
+                code: 'Q4',
+                title: 'Tidak penting + Tidak mendesak',
+                description: 'Buang / nanti',
+                important: false,
+                urgent: false,
+                badgeClasses: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
+                selectedClasses: 'border-gray-400 bg-gray-100 ring-2 ring-gray-500/20 dark:border-gray-500 dark:bg-gray-700/50',
+                iconClasses: 'text-gray-600 dark:text-gray-300',
+            },
+        ],
         addSubtask() {
             this.subtasks.push({
                 uid: 'new-' + Date.now() + '-' + Math.random().toString(36).slice(2),
@@ -57,36 +99,19 @@
         removeSubtask(index) {
             this.subtasks.splice(index, 1);
         },
-        quadrant(important, urgent) {
-            if (important && urgent) {
-                return {
-                    label: 'Q1',
-                    description: 'Kerjakan sekarang',
-                    classes: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
-                };
-            }
-
-            if (important) {
-                return {
-                    label: 'Q2',
-                    description: 'Jadwalkan',
-                    classes: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
-                };
-            }
-
-            if (urgent) {
-                return {
-                    label: 'Q3',
-                    description: 'Delegasikan',
-                    classes: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-                };
-            }
-
-            return {
-                label: 'Q4',
-                description: 'Buang / nanti',
-                classes: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
-            };
+        isTaskQuadrant(option) {
+            return this.isImportant === option.important && this.isUrgent === option.urgent;
+        },
+        setTaskQuadrant(option) {
+            this.isImportant = option.important;
+            this.isUrgent = option.urgent;
+        },
+        isSubtaskQuadrant(subtask, option) {
+            return subtask.is_important === option.important && subtask.is_urgent === option.urgent;
+        },
+        setSubtaskQuadrant(subtask, option) {
+            subtask.is_important = option.important;
+            subtask.is_urgent = option.urgent;
         },
     }"
 >
@@ -142,40 +167,48 @@
                 </div>
 
                 <div>
-                    <div class="flex items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <x-input-label :value="__('Prioritas Eisenhower')" />
-                        <span
-                            class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
-                            :class="quadrant(isImportant, isUrgent).classes"
-                            x-text="quadrant(isImportant, isUrgent).label + ' - ' + quadrant(isImportant, isUrgent).description"
-                        ></span>
+                        <span class="text-xs text-gray-500 dark:text-gray-400">
+                            {{ __('Pilih 1 dari 4 kuadran') }}
+                        </span>
                     </div>
 
                     <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-gray-800">
-                            <input type="hidden" name="is_important" value="0">
-                            <input
-                                type="checkbox"
-                                name="is_important"
-                                value="1"
-                                x-model="isImportant"
-                                class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900"
+                        <template x-for="option in quadrantOptions" :key="option.code">
+                            <button
+                                type="button"
+                                @click="setTaskQuadrant(option)"
+                                :class="isTaskQuadrant(option)
+                                    ? option.selectedClasses
+                                    : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:hover:bg-gray-800'"
+                                :aria-pressed="isTaskQuadrant(option)"
+                                class="w-full rounded-lg border p-3 text-left transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-900"
                             >
-                            <span>Penting</span>
-                        </label>
-
-                        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-50 dark:border-white/10 dark:text-gray-300 dark:hover:bg-gray-800">
-                            <input type="hidden" name="is_urgent" value="0">
-                            <input
-                                type="checkbox"
-                                name="is_urgent"
-                                value="1"
-                                x-model="isUrgent"
-                                class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900"
-                            >
-                            <span>Mendesak</span>
-                        </label>
+                                <span class="flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="option.badgeClasses" x-text="option.code"></span>
+                                    <svg
+                                        x-show="isTaskQuadrant(option)"
+                                        x-cloak
+                                        class="h-4 w-4"
+                                        :class="option.iconClasses"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke-width="2"
+                                        stroke="currentColor"
+                                    >
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                </span>
+                                <span class="mt-2 block text-sm font-medium text-gray-900 dark:text-gray-100" x-text="option.title"></span>
+                                <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400" x-text="option.description"></span>
+                            </button>
+                        </template>
                     </div>
+
+                    <input type="hidden" name="is_important" value="{{ $isImportant ? '1' : '0' }}" x-bind:value="isImportant ? '1' : '0'">
+                    <input type="hidden" name="is_urgent" value="{{ $isUrgent ? '1' : '0' }}" x-bind:value="isUrgent ? '1' : '0'">
                 </div>
             </div>
         </div>
@@ -245,37 +278,46 @@
                         </div>
 
                         <input type="hidden" x-bind:name="`subtasks[${index}][id]`" :value="subtask.id ?? ''">
+                        <input type="hidden" x-bind:name="`subtasks[${index}][is_important]`" :value="subtask.is_important ? '1' : '0'">
+                        <input type="hidden" x-bind:name="`subtasks[${index}][is_urgent]`" :value="subtask.is_urgent ? '1' : '0'">
 
-                        <div class="mt-3 flex flex-wrap items-center gap-4">
-                            <label class="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                                <input type="hidden" x-bind:name="`subtasks[${index}][is_important]`" value="0">
-                                <input
-                                    type="checkbox"
-                                    x-bind:name="`subtasks[${index}][is_important]`"
-                                    value="1"
-                                    x-model="subtask.is_important"
-                                    class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900"
-                                >
-                                <span>Penting</span>
-                            </label>
+                        <div class="mt-3">
+                            <p class="text-xs font-medium text-gray-600 dark:text-gray-400">
+                                {{ __('Kuadran subtugas') }}
+                            </p>
 
-                            <label class="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                                <input type="hidden" x-bind:name="`subtasks[${index}][is_urgent]`" value="0">
-                                <input
-                                    type="checkbox"
-                                    x-bind:name="`subtasks[${index}][is_urgent]`"
-                                    value="1"
-                                    x-model="subtask.is_urgent"
-                                    class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-900"
-                                >
-                                <span>Mendesak</span>
-                            </label>
-
-                            <span
-                                class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
-                                :class="quadrant(subtask.is_important, subtask.is_urgent).classes"
-                                x-text="quadrant(subtask.is_important, subtask.is_urgent).label + ' - ' + quadrant(subtask.is_important, subtask.is_urgent).description"
-                            ></span>
+                            <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                <template x-for="option in quadrantOptions" :key="'subtask-' + index + '-' + option.code">
+                                    <button
+                                        type="button"
+                                        @click="setSubtaskQuadrant(subtask, option)"
+                                        :class="isSubtaskQuadrant(subtask, option)
+                                            ? option.selectedClasses
+                                            : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:hover:bg-gray-800'"
+                                        :aria-pressed="isSubtaskQuadrant(subtask, option)"
+                                        class="w-full rounded-lg border p-2.5 text-left transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-gray-50 dark:focus:ring-offset-gray-800"
+                                    >
+                                        <span class="flex items-center justify-between gap-2">
+                                            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="option.badgeClasses" x-text="option.code"></span>
+                                            <svg
+                                                x-show="isSubtaskQuadrant(subtask, option)"
+                                                x-cloak
+                                                class="h-4 w-4"
+                                                :class="option.iconClasses"
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke-width="2"
+                                                stroke="currentColor"
+                                            >
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                            </svg>
+                                        </span>
+                                        <span class="mt-1 block text-xs font-medium text-gray-800 dark:text-gray-200" x-text="option.title"></span>
+                                        <span class="mt-0.5 block text-[11px] text-gray-500 dark:text-gray-400" x-text="option.description"></span>
+                                    </button>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </template>
