@@ -137,9 +137,21 @@ class TaskController extends Controller
         Gate::authorize('update', $task);
 
         if ($task->status !== 'done') {
+            $now = now();
+
+            $task->timeLogs()
+                ->whereNull('ended_at')
+                ->get()
+                ->each(function ($activeLog) use ($now): void {
+                    $activeLog->update([
+                        'ended_at' => $now,
+                        'duration_seconds' => max(0, (int) $activeLog->started_at->diffInSeconds($now)),
+                    ]);
+                });
+
             $task->update([
                 'status' => 'done',
-                'completed_at' => now(),
+                'completed_at' => $now,
             ]);
         }
 
