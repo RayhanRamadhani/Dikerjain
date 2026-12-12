@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Task;
 use App\Models\User;
 
 class TaskLoad
@@ -29,8 +28,7 @@ class TaskLoad
         $total = 0.0;
 
         foreach ($tasks as $task) {
-            $quadrant = self::resolveQuadrant($task);
-            $total += self::QUADRANT_WEIGHTS[$quadrant];
+            $total += self::QUADRANT_WEIGHTS[$task->quadrant];
 
             if ($task->deadline !== null && $task->deadline->lte($cutoff)) {
                 $total += 1.0;
@@ -38,15 +36,5 @@ class TaskLoad
         }
 
         return min(10.0, round($total, 1));
-    }
-
-    private static function resolveQuadrant(Task $task): string
-    {
-        return match (true) {
-            $task->is_important && $task->is_urgent => 'Q1',
-            $task->is_important && ! $task->is_urgent => 'Q2',
-            ! $task->is_important && $task->is_urgent => 'Q3',
-            default => 'Q4',
-        };
     }
 }
