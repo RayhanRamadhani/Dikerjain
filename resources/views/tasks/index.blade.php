@@ -116,7 +116,7 @@
                                 : 0;
                         @endphp
 
-                        <article class="relative flex h-full flex-col overflow-hidden rounded-xl border-2 bg-gradient-to-br p-5 transition duration-300 hover:-translate-y-0.5 {{ $rarity['border'] }} {{ $rarity['surface'] }} {{ $rarity['glow'] }} {{ $rarity['hoverGlow'] }}">
+                        <article class="relative flex h-full flex-col overflow-hidden rounded-xl border-2 bg-slate-50/60 p-5 transition duration-300 hover:-translate-y-0.5 dark:bg-gray-900/60 {{ $rarity['border'] }} {{ $rarity['glow'] }} {{ $rarity['hoverGlow'] }}">
 
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">

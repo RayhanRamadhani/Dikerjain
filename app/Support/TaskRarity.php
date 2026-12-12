@@ -12,7 +12,6 @@ class TaskRarity
      * @return array{
      *     key: string,
      *     border: string,
-     *     surface: string,
      *     glow: string,
      *     hoverGlow: string
      * }
@@ -69,7 +68,6 @@ class TaskRarity
      *
      * @return array<string, array{
      *     border: string,
-     *     surface: string,
      *     glow: string,
      *     hoverGlow: string
      * }>
@@ -79,25 +77,21 @@ class TaskRarity
         return [
             'common' => [
                 'border' => 'border-slate-300/80 dark:border-slate-700/80',
-                'surface' => 'from-white to-slate-50/50 dark:from-gray-900 dark:to-slate-900/30',
                 'glow' => '',
                 'hoverGlow' => '',
             ],
             'rare' => [
                 'border' => 'border-sky-300/90 dark:border-sky-500/50',
-                'surface' => 'from-white to-sky-50/60 dark:from-gray-900 dark:to-sky-950/30',
                 'glow' => '',
                 'hoverGlow' => '',
             ],
             'epic' => [
                 'border' => 'border-violet-300/90 dark:border-violet-500/50',
-                'surface' => 'from-white to-violet-50/60 dark:from-gray-900 dark:to-violet-950/30',
                 'glow' => 'shadow-[0_0_30px_-14px_rgba(139,92,246,0.55)] dark:shadow-[0_0_34px_-12px_rgba(167,139,250,0.38)]',
                 'hoverGlow' => 'hover:shadow-[0_0_38px_-12px_rgba(139,92,246,0.45)] dark:hover:shadow-[0_0_42px_-10px_rgba(167,139,250,0.48)]',
             ],
             'legendary' => [
                 'border' => 'border-amber-300/90 dark:border-amber-400/50',
-                'surface' => 'from-white to-amber-50/60 dark:from-gray-900 dark:to-amber-950/25',
                 'glow' => 'shadow-[0_0_30px_-14px_rgba(245,158,11,0.55)] dark:shadow-[0_0_34px_-12px_rgba(251,191,36,0.38)]',
                 'hoverGlow' => 'hover:shadow-[0_0_38px_-12px_rgba(245,158,11,0.45)] dark:hover:shadow-[0_0_42px_-10px_rgba(251,191,36,0.48)]',
             ],
