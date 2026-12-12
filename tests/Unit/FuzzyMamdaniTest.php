@@ -49,4 +49,18 @@ class FuzzyMamdaniTest extends TestCase
         $this->assertSame('Perlu istirahat', $low['label']);
         $this->assertSame('Siap tancap gas', $high['label']);
     }
+
+    public function test_contextual_advice_matches_available_quadrants(): void
+    {
+        $highOnlyQ2 = FuzzyMamdani::contextualAdvice(82.0, ['Q2'], 60);
+        $this->assertStringContainsString('Q2', $highOnlyQ2);
+        $this->assertStringContainsString('60 menit', $highOnlyQ2);
+
+        $lowOnlyQ1 = FuzzyMamdani::contextualAdvice(30.0, ['Q1'], 25);
+        $this->assertStringContainsString('Q1', $lowOnlyQ1);
+        $this->assertStringContainsString('25 menit', $lowOnlyQ1);
+
+        $empty = FuzzyMamdani::contextualAdvice(85.0, [], 90);
+        $this->assertStringContainsString('tidak ada tugas aktif', $empty);
+    }
 }

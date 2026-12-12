@@ -53,6 +53,61 @@ class FuzzyMamdani
     }
 
     /**
+     * Build advice tailored to the quadrants of the user's actual active tasks.
+     *
+     * @param  list<string>  $availableQuadrants
+     */
+    public static function contextualAdvice(float $score, array $availableQuadrants, int $recommendedMinutes): string
+    {
+        $available = array_values(array_unique($availableQuadrants));
+
+        if ($available === []) {
+            return 'Saat ini tidak ada tugas aktif. Manfaatkan waktu untuk istirahat atau merencanakan tugas berikutnya.';
+        }
+
+        $pickFirst = static function (array $preferred) use ($available): ?string {
+            foreach ($preferred as $quadrant) {
+                if (in_array($quadrant, $available, true)) {
+                    return $quadrant;
+                }
+            }
+
+            return $available[0];
+        };
+
+        if ($score < 40.0) {
+            $picked = $pickFirst(['Q4', 'Q3', 'Q2', 'Q1']);
+
+            return match ($picked) {
+                'Q4' => "Kerjakan tugas ringan Q4 maksimal {$recommendedMinutes} menit, atau istirahat dulu.",
+                'Q3' => "Tidak ada tugas Q4. Kerjakan tugas Q3 yang paling ringan maksimal {$recommendedMinutes} menit, atau istirahat dulu.",
+                default => "Tugas aktifmu ada di {$picked}. Cicil bagian paling ringan saja maksimal {$recommendedMinutes} menit, atau istirahat dulu.",
+            };
+        }
+
+        if ($score < 70.0) {
+            $picked = $pickFirst(['Q2', 'Q3', 'Q4', 'Q1']);
+
+            return match ($picked) {
+                'Q2', 'Q3' => "Kerjakan tugas {$picked} dalam sesi fokus sekitar {$recommendedMinutes} menit, lalu jeda sebentar.",
+                'Q4' => "Tidak ada tugas Q2/Q3 saat ini. Bereskan tugas Q4 selama sekitar {$recommendedMinutes} menit.",
+                default => "Semua tugas aktif ada di Q1. Cicil bertahap selama sekitar {$recommendedMinutes} menit agar tidak kewalahan.",
+            };
+        }
+
+        $picked = $pickFirst(['Q1', 'Q2', 'Q3', 'Q4']);
+
+        return match ($picked) {
+            'Q1' => $score >= 85.0
+                ? "Kondisi prima! Kamu bisa fokus deep work tugas Q1 selama {$recommendedMinutes} menit."
+                : "Gas tugas Q1 selama sekitar {$recommendedMinutes} menit penuh sebelum jeda singkat.",
+            'Q2' => "Tidak ada tugas Q1 saat ini. Manfaatkan kondisi prima ini untuk fokus tugas Q2 selama sekitar {$recommendedMinutes} menit.",
+            'Q3' => "Tidak ada tugas Q1/Q2 saat ini. Selesaikan cepat tugas Q3 selama sekitar {$recommendedMinutes} menit.",
+            default => "Semua tugas aktif ada di Q4. Bereskan dengan santai selama sekitar {$recommendedMinutes} menit.",
+        };
+    }
+
+    /**
      * Fuzzify a 0-10 input value into low, medium, and high memberships.
      *
      * @return array{low: float, medium: float, high: float}
