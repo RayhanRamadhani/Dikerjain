@@ -41,8 +41,8 @@ class AiService
                     'content' => "Berikut data pengguna dalam JSON. Urutkan tugas aktifnya.\n\n".$this->encode($context),
                 ],
             ],
-            temperature: 0.2,
-            maxTokens: 1200,
+            temperature: 0.5,
+            maxTokens: 900,
         );
 
         return $this->formatSortedTasks($tasks, $this->parseOrder($content, $tasks->modelKeys()));
@@ -84,6 +84,7 @@ class AiService
     /**
      * Turn a natural-language task description into an ordered task draft.
      *
+     * @param  list<array{role: string, content: string}>  $history
      * @return array{
      *     summary: string,
      *     tasks: list<array{
@@ -103,7 +104,7 @@ class AiService
      *     }>
      * }
      */
-    public function planTasks(User $user, string $description): array
+    public function planTasks(User $user, string $description, array $history = []): array
     {
         $description = trim($description);
 
@@ -122,13 +123,14 @@ class AiService
                     'role' => 'system',
                     'content' => $this->planningSystemPrompt(),
                 ],
+                ...$this->normalizeHistory($history),
                 [
                     'role' => 'user',
                     'content' => "Konteks pengguna:\n".$this->encode($context)."\n\nDeskripsi tugas dari pengguna:\n".$description,
                 ],
             ],
             temperature: 0.2,
-            maxTokens: 2500,
+            maxTokens: 900,
         );
 
         $decoded = $this->decodeJson($content);
@@ -154,7 +156,7 @@ class AiService
 
         $tasks = [];
 
-        foreach (array_slice($rawTasks, 0, 10) as $item) {
+        foreach (array_slice($rawTasks, 0, 5) as $item) {
             $task = $this->normalizePlanTask($item);
 
             if ($task !== null) {
@@ -216,6 +218,15 @@ class AiService
             ]);
 
             throw AiServiceException::unavailable($exception);
+        }
+
+        if ($response->status() === 429) {
+            Log::warning('Groq rate limited.', [
+                'status' => $response->status(),
+                'body' => mb_substr($response->body(), 0, 500),
+            ]);
+
+            throw AiServiceException::rateLimited();
         }
 
         if ($response->failed()) {
@@ -451,7 +462,7 @@ class AiService
 
         $subtasks = [];
 
-        foreach (array_slice(array_values($rawSubtasks), 0, 10) as $rawSubtask) {
+        foreach (array_slice(array_values($rawSubtasks), 0, 5) as $rawSubtask) {
             if (is_string($rawSubtask)) {
                 $title = trim($rawSubtask);
                 $quadrant = $parentQuadrant;
@@ -729,6 +740,7 @@ class AiService
 Kamu adalah asisten perencana tugas untuk aplikasi Dikerjain.
 Pecah deskripsi pengguna menjadi tugas dan subtugas yang konkret, lalu urutkan tugas dari prioritas tertinggi ke terendah.
 Gunakan kuadran Eisenhower: Q1 = penting dan mendesak, Q2 = penting tetapi tidak mendesak, Q3 = tidak penting tetapi mendesak, Q4 = tidak penting dan tidak mendesak.
+Gunakan riwayat percakapan hanya sebagai konteks tambahan. Fokus pada permintaan terbaru pengguna dan jangan mengulang tugas yang sudah dibuat kecuali diminta.
 Gunakan hanya informasi dari deskripsi pengguna. Jangan mengarang tugas, tanggal, atau data yang tidak disebut atau tersirat.
 Jika tidak ada tenggat, isi deadline dengan null. Jika ada waktu relatif seperti "besok" atau "minggu depan", ubah berdasarkan tanggal hari ini.
 Balas HANYA dengan JSON object valid tanpa markdown dan tanpa teks tambahan.
@@ -748,7 +760,7 @@ Format:
     }
   ]
 }
-Sertakan 1 sampai 10 tugas. Maksimal 10 subtugas per tugas. Jangan mengulang tugas. Urutkan tasks dari prioritas tertinggi.
+Sertakan 1 sampai 5 tugas. Maksimal 5 subtugas per tugas. Jangan mengulang tugas. Urutkan tasks dari prioritas tertinggi.
 PROMPT;
     }
 

@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AiServiceException;
 use App\Http\Requests\PlanTasksRequest;
+use App\Models\AiConversation;
+use App\Models\AiMessage;
 use App\Models\Task;
 use App\Services\AiService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AiController extends Controller
@@ -19,8 +22,31 @@ class AiController extends Controller
      */
     public function index(Request $request): View
     {
+        $conversation = $this->activeConversation($request);
+        $messages = $conversation?->messages()->get() ?? collect();
+        $latestPlan = $conversation?->messages()->reorder()->whereNotNull('plan')->latest('id')->first();
+
+        $draft = null;
+
+        if ($latestPlan !== null && $latestPlan->added_at === null && $latestPlan->dismissed_at === null) {
+            $draft = $this->draftFromPlan($latestPlan->plan);
+        }
+
+        $conversations = $request->user()
+            ->aiConversations()
+            ->withCount('messages')
+            ->latest('updated_at')
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->filter(fn (AiConversation $item): bool => $item->messages_count > 0 || $item->is($conversation))
+            ->values();
+
         return view('ai.index', [
-            'draft' => $this->draft($request),
+            'conversation' => $conversation,
+            'conversations' => $conversations,
+            'messages' => $messages,
+            'draft' => $draft,
         ]);
     }
 
@@ -29,21 +55,57 @@ class AiController extends Controller
      */
     public function plan(PlanTasksRequest $request, AiService $aiService): RedirectResponse
     {
-        $request->session()->forget('ai_task_draft');
-
         $description = (string) $request->validated('description');
+        $conversation = $this->activeConversation($request);
+
+        $history = $conversation === null
+            ? []
+            : $conversation->messages()
+                ->reorder()
+                ->latest('id')
+                ->limit(10)
+                ->get()
+                ->reverse()
+                ->map(fn (AiMessage $message): array => [
+                    'role' => $message->role,
+                    'content' => $message->content,
+                ])
+                ->values()
+                ->all();
 
         try {
-            $plan = $aiService->planTasks($request->user(), $description);
+            $plan = $aiService->planTasks($request->user(), $description, $history);
         } catch (AiServiceException $exception) {
             return back()->withInput()->with('error', $exception->getMessage());
         }
 
-        $request->session()->put('ai_task_draft', [
-            'source' => $description,
-            'summary' => $plan['summary'],
-            'tasks' => $plan['tasks'],
-        ]);
+        $conversation = DB::transaction(function () use ($request, $conversation, $description, $plan): AiConversation {
+            $conversation ??= $request->user()->aiConversations()->create();
+
+            if (! is_string($conversation->title) || trim($conversation->title) === '') {
+                $conversation->title = Str::limit($description, 60);
+            }
+
+            $conversation->save();
+
+            $conversation->messages()->create([
+                'role' => 'user',
+                'content' => $description,
+            ]);
+
+            $conversation->messages()->create([
+                'role' => 'assistant',
+                'content' => $plan['summary'],
+                'plan' => [
+                    'summary' => $plan['summary'],
+                    'tasks' => $plan['tasks'],
+                ],
+            ]);
+
+            return $conversation;
+        });
+
+        $request->session()->put('ai_conversation_id', $conversation->id);
 
         return redirect()
             ->route('ai.index')
@@ -55,7 +117,16 @@ class AiController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $draft = $this->draft($request);
+        $conversation = $this->activeConversation($request);
+        $planMessage = $conversation?->messages()->reorder()->whereNotNull('plan')->latest('id')->first();
+
+        if ($planMessage === null || $planMessage->added_at !== null || $planMessage->dismissed_at !== null) {
+            return redirect()
+                ->route('ai.index')
+                ->with('error', 'Belum ada rencana tugas untuk ditambahkan.');
+        }
+
+        $draft = $this->draftFromPlan($planMessage->plan);
 
         if ($draft === null) {
             return redirect()
@@ -63,7 +134,7 @@ class AiController extends Controller
                 ->with('error', 'Belum ada rencana tugas untuk ditambahkan.');
         }
 
-        $createdCount = DB::transaction(function () use ($request, $draft): int {
+        $createdCount = DB::transaction(function () use ($request, $planMessage, $draft): int {
             foreach ($draft['tasks'] as $taskData) {
                 $task = $request->user()->tasks()->create([
                     'title' => $taskData['title'],
@@ -85,7 +156,7 @@ class AiController extends Controller
                 ));
             }
 
-            $request->session()->forget('ai_task_draft');
+            $planMessage->forceFill(['added_at' => now()])->save();
 
             return count($draft['tasks']);
         });
@@ -98,22 +169,94 @@ class AiController extends Controller
     }
 
     /**
-     * Clear the current AI draft.
+     * Discard the current AI draft without removing the conversation history.
      */
     public function clear(Request $request): RedirectResponse
     {
+        $conversation = $this->activeConversation($request);
+        $planMessage = $conversation?->messages()->reorder()->whereNotNull('plan')->latest('id')->first();
+
+        if ($planMessage !== null && $planMessage->added_at === null && $planMessage->dismissed_at === null) {
+            $planMessage->forceFill(['dismissed_at' => now()])->save();
+        }
+
         $request->session()->forget(['ai_task_draft', 'ai_chat', 'ai_sort_result']);
 
         return redirect()
             ->route('ai.index')
-            ->with('status', 'Rencana AI dibersihkan.');
+            ->with('status', 'Rencana AI dibersihkan. Riwayat obrolan tetap tersimpan.');
     }
 
     /**
-     * Get a validated AI draft from the session.
+     * Start a fresh AI conversation.
+     */
+    public function newConversation(Request $request): RedirectResponse
+    {
+        $active = $this->activeConversation($request);
+
+        if ($active !== null && $active->messages()->doesntExist()) {
+            $active->delete();
+        }
+
+        $conversation = $request->user()->aiConversations()->create();
+        $request->session()->put('ai_conversation_id', $conversation->id);
+
+        return redirect()->route('ai.index');
+    }
+
+    /**
+     * Open a previous AI conversation.
+     */
+    public function show(Request $request, AiConversation $conversation): RedirectResponse
+    {
+        abort_unless($conversation->user_id === $request->user()->id, 404);
+
+        $request->session()->put('ai_conversation_id', $conversation->id);
+
+        return redirect()->route('ai.index');
+    }
+
+    /**
+     * Get the conversation selected for this session, or the latest one.
+     */
+    private function activeConversation(Request $request): ?AiConversation
+    {
+        $conversationId = $request->session()->get('ai_conversation_id');
+
+        if (is_numeric($conversationId)) {
+            $conversation = $request->user()
+                ->aiConversations()
+                ->find((int) $conversationId);
+
+            if ($conversation !== null) {
+                return $conversation;
+            }
+        }
+
+        $conversation = $request->user()
+            ->aiConversations()
+            ->has('messages')
+            ->latest('updated_at')
+            ->latest('id')
+            ->first()
+            ?? $request->user()
+                ->aiConversations()
+                ->latest('updated_at')
+                ->latest('id')
+                ->first();
+
+        if ($conversation !== null) {
+            $request->session()->put('ai_conversation_id', $conversation->id);
+        }
+
+        return $conversation;
+    }
+
+    /**
+     * Normalize a stored AI plan into a displayable draft.
      *
+     * @param  array<string, mixed>|null  $plan
      * @return array{
-     *     source: string,
      *     summary: string,
      *     tasks: list<array{
      *         title: string,
@@ -132,17 +275,15 @@ class AiController extends Controller
      *     }>
      * }|null
      */
-    private function draft(Request $request): ?array
+    private function draftFromPlan(mixed $plan): ?array
     {
-        $draft = $request->session()->get('ai_task_draft');
-
-        if (! is_array($draft) || ! is_array($draft['tasks'] ?? null) || $draft['tasks'] === []) {
+        if (! is_array($plan) || ! is_array($plan['tasks'] ?? null) || $plan['tasks'] === []) {
             return null;
         }
 
         $tasks = [];
 
-        foreach (array_slice($draft['tasks'], 0, 10) as $task) {
+        foreach (array_slice($plan['tasks'], 0, 10) as $task) {
             if (! is_array($task)) {
                 continue;
             }
@@ -220,11 +361,9 @@ class AiController extends Controller
             return null;
         }
 
-        $source = is_string($draft['source'] ?? null) ? mb_substr($draft['source'], 0, 5000) : '';
-        $summary = is_string($draft['summary'] ?? null) ? trim($draft['summary']) : '';
+        $summary = is_string($plan['summary'] ?? null) ? trim($plan['summary']) : '';
 
         return [
-            'source' => $source,
             'summary' => $summary === ''
                 ? 'Berikut rencana tugas yang bisa kamu tambahkan ke list.'
                 : mb_substr($summary, 0, 1000),

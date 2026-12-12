@@ -166,12 +166,29 @@ class AiServiceTest extends TestCase
 
         Http::fake([
             'api.groq.com/*' => Http::response([
+                'error' => ['message' => 'server error'],
+            ], 500),
+        ]);
+
+        $this->expectException(AiServiceException::class);
+        $this->expectExceptionMessage('AI lagi sibuk, coba lagi.');
+
+        app(AiService::class)->sortTasks($user);
+    }
+
+    public function test_it_throws_a_wait_message_when_groq_is_rate_limited(): void
+    {
+        $user = User::factory()->create();
+        Task::factory()->todo()->for($user)->create();
+
+        Http::fake([
+            'api.groq.com/*' => Http::response([
                 'error' => ['message' => 'rate limited'],
             ], 429),
         ]);
 
         $this->expectException(AiServiceException::class);
-        $this->expectExceptionMessage('AI lagi sibuk, coba lagi.');
+        $this->expectExceptionMessage('AI sedang mencapai batas permintaan. Tunggu sebentar, lalu coba lagi.');
 
         app(AiService::class)->sortTasks($user);
     }
@@ -287,9 +304,44 @@ class AiServiceTest extends TestCase
             $contents = collect($request->data()['messages'] ?? [])->pluck('content')->implode("\n");
 
             return $request->url() === 'https://api.groq.com/openai/v1/chat/completions'
+                && ($request->data()['max_tokens'] ?? null) === 900
                 && str_contains($contents, 'Besok kirim laporan')
                 && str_contains($contents, '75')
                 && str_contains($contents, 'Siap');
+        });
+    }
+
+    public function test_it_sends_previous_conversation_as_context(): void
+    {
+        $user = User::factory()->create();
+
+        Http::fake([
+            'api.groq.com/*' => $this->chatResponse(json_encode([
+                'summary' => 'Rencana lanjutan.',
+                'tasks' => [
+                    [
+                        'title' => 'Tugas lanjutan',
+                        'quadrant' => 'Q2',
+                        'subtasks' => [],
+                    ],
+                ],
+            ])),
+        ]);
+
+        $plan = app(AiService::class)->planTasks($user, 'Tambahkan tugas lanjutan.', [
+            ['role' => 'user', 'content' => 'Rencana sebelumnya.'],
+            ['role' => 'assistant', 'content' => 'Kerjakan laporan lebih dulu.'],
+        ]);
+
+        $this->assertSame('Rencana lanjutan.', $plan['summary']);
+
+        Http::assertSent(function (Request $request): bool {
+            $messages = collect($request->data()['messages'] ?? []);
+
+            return $messages->contains('role', 'user')
+                && $messages->contains(fn (array $message): bool => $message['content'] === 'Rencana sebelumnya.')
+                && $messages->contains(fn (array $message): bool => $message['content'] === 'Kerjakan laporan lebih dulu.')
+                && str_contains((string) $messages->last()['content'], 'Tambahkan tugas lanjutan.');
         });
     }
 

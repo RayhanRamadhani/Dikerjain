@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Exceptions\AiServiceException;
+use App\Models\AiConversation;
+use App\Models\AiMessage;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AiService;
@@ -26,41 +28,22 @@ class AiPageTest extends TestCase
             ->get(route('ai.index'))
             ->assertOk()
             ->assertSee('Asisten AI')
+            ->assertSee('Ada tugas apa hari ini?')
             ->assertSee('Ceritakan tugasmu')
-            ->assertSee('Belum ada rencana')
-            ->assertSee('Rencanakan dengan AI');
+            ->assertSee('Kirim rencana tugas');
     }
 
-    public function test_it_shows_the_ai_plan_preview(): void
+    public function test_it_persists_the_conversation_and_plan_to_the_database(): void
     {
         $user = User::factory()->create();
 
         $this->mock(AiService::class)
             ->shouldReceive('planTasks')
             ->once()
-            ->with($user, 'Besok kirim laporan.')
-            ->andReturn([
-                'summary' => 'Kerjakan laporan lebih dulu.',
-                'tasks' => [
-                    [
-                        'title' => 'Kirim laporan',
-                        'description' => 'Laporan bulanan.',
-                        'quadrant' => 'Q1',
-                        'is_important' => true,
-                        'is_urgent' => true,
-                        'deadline' => now()->addDay()->toDateTimeString(),
-                        'reason' => 'Deadline paling dekat.',
-                        'subtasks' => [
-                            [
-                                'title' => 'Kumpulkan data',
-                                'quadrant' => 'Q1',
-                                'is_important' => true,
-                                'is_urgent' => true,
-                            ],
-                        ],
-                    ],
-                ],
-            ]);
+            ->withArgs(fn (User $aiUser, string $description, array $history): bool => $aiUser->is($user)
+                && $description === 'Besok kirim laporan.'
+                && $history === [])
+            ->andReturn($this->planPayload());
 
         $response = $this->actingAs($user)
             ->from(route('ai.index'))
@@ -68,11 +51,28 @@ class AiPageTest extends TestCase
 
         $response->assertRedirect(route('ai.index'));
         $response->assertSessionHas('status', 'Rencana tugas berhasil dibuat. Cek dulu sebelum ditambahkan.');
-        $response->assertSessionHas('ai_task_draft');
+        $response->assertSessionHas('ai_conversation_id');
+
+        $conversation = AiConversation::query()
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        $this->assertSame('Besok kirim laporan.', $conversation->title);
+
+        $messages = $conversation->messages()->get();
+
+        $this->assertCount(2, $messages);
+        $this->assertSame('user', $messages[0]->role);
+        $this->assertSame('Besok kirim laporan.', $messages[0]->content);
+        $this->assertSame('assistant', $messages[1]->role);
+        $this->assertSame('Kerjakan laporan lebih dulu.', $messages[1]->content);
+        $this->assertSame('Kirim laporan', $messages[1]->plan['tasks'][0]['title']);
 
         $this->get(route('ai.index'))
             ->assertOk()
+            ->assertSee('Besok kirim laporan.')
             ->assertSee('Kerjakan laporan lebih dulu.')
+            ->assertSee('Rencana prioritas')
             ->assertSee('Kirim laporan')
             ->assertSee('Kumpulkan data')
             ->assertSee('Deadline paling dekat.')
@@ -95,11 +95,89 @@ class AiPageTest extends TestCase
         $response->assertRedirect(route('ai.index'));
         $response->assertSessionHas('error', 'AI lagi sibuk, coba lagi.');
         $response->assertSessionHasInput('description', 'Besok kirim laporan.');
-        $response->assertSessionMissing('ai_task_draft');
+        $response->assertSessionMissing('ai_conversation_id');
+        $this->assertDatabaseCount('ai_conversations', 0);
+        $this->assertDatabaseCount('ai_messages', 0);
 
         $this->get(route('ai.index'))
             ->assertOk()
             ->assertSee('Besok kirim laporan.');
+    }
+
+    public function test_it_keeps_the_existing_conversation_when_replanning_fails(): void
+    {
+        $user = User::factory()->create();
+        $conversation = AiConversation::factory()->for($user)->create([
+            'title' => 'Rencana sebelumnya.',
+        ]);
+
+        AiMessage::factory()->for($conversation, 'conversation')->create([
+            'role' => 'user',
+            'content' => 'Rencana sebelumnya.',
+        ]);
+
+        AiMessage::factory()
+            ->for($conversation, 'conversation')
+            ->assistantPlan($this->planPayload('Tugas sebelumnya'))
+            ->create();
+
+        $this->mock(AiService::class)
+            ->shouldReceive('planTasks')
+            ->once()
+            ->andThrow(AiServiceException::unavailable());
+
+        $this->actingAs($user)
+            ->withSession(['ai_conversation_id' => $conversation->id])
+            ->from(route('ai.index'))
+            ->post(route('ai.plan'), ['description' => 'Rencana baru.'])
+            ->assertRedirect(route('ai.index'))
+            ->assertSessionHas('error', 'AI lagi sibuk, coba lagi.');
+
+        $this->assertDatabaseCount('ai_messages', 2);
+
+        $this->get(route('ai.index'))
+            ->assertOk()
+            ->assertSee('Rencana sebelumnya.')
+            ->assertSee('Kerjakan laporan lebih dulu.')
+            ->assertSee('Tugas sebelumnya')
+            ->assertSee('Rencana baru.');
+    }
+
+    public function test_it_sends_previous_messages_as_context_to_the_ai(): void
+    {
+        $user = User::factory()->create();
+        $conversation = AiConversation::factory()->for($user)->create([
+            'title' => 'Rencana sebelumnya.',
+        ]);
+
+        AiMessage::factory()->for($conversation, 'conversation')->create([
+            'role' => 'user',
+            'content' => 'Rencana sebelumnya.',
+        ]);
+
+        AiMessage::factory()
+            ->for($conversation, 'conversation')
+            ->assistantPlan($this->planPayload('Tugas sebelumnya'))
+            ->create();
+
+        $this->mock(AiService::class)
+            ->shouldReceive('planTasks')
+            ->once()
+            ->withArgs(fn (User $aiUser, string $description, array $history): bool => $aiUser->is($user)
+                && $description === 'Tambahkan tugas baru.'
+                && $history === [
+                    ['role' => 'user', 'content' => 'Rencana sebelumnya.'],
+                    ['role' => 'assistant', 'content' => 'Kerjakan laporan lebih dulu.'],
+                ])
+            ->andReturn($this->planPayload('Tugas baru'));
+
+        $this->actingAs($user)
+            ->withSession(['ai_conversation_id' => $conversation->id])
+            ->post(route('ai.plan'), ['description' => 'Tambahkan tugas baru.'])
+            ->assertRedirect(route('ai.index'))
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseCount('ai_messages', 4);
     }
 
     public function test_it_validates_the_task_description(): void
@@ -121,46 +199,28 @@ class AiPageTest extends TestCase
             ->assertSessionHasErrors('description');
     }
 
-    public function test_it_adds_the_draft_to_the_task_list(): void
+    public function test_it_adds_the_draft_to_the_task_list_and_keeps_the_conversation(): void
     {
         $user = User::factory()->create();
+        $conversation = AiConversation::factory()->for($user)->create([
+            'title' => 'Besok kirim laporan.',
+        ]);
+
+        AiMessage::factory()->for($conversation, 'conversation')->create([
+            'role' => 'user',
+            'content' => 'Besok kirim laporan.',
+        ]);
+
+        $planMessage = AiMessage::factory()
+            ->for($conversation, 'conversation')
+            ->assistantPlan($this->planPayload())
+            ->create();
 
         $this->actingAs($user)
-            ->withSession([
-                'ai_task_draft' => [
-                    'source' => 'Besok kirim laporan.',
-                    'summary' => 'Kerjakan laporan lebih dulu.',
-                    'tasks' => [
-                        [
-                            'title' => 'Kirim laporan',
-                            'description' => 'Laporan bulanan.',
-                            'quadrant' => 'Q1',
-                            'is_important' => true,
-                            'is_urgent' => true,
-                            'deadline' => now()->addDay()->toDateTimeString(),
-                            'reason' => 'Deadline paling dekat.',
-                            'subtasks' => [
-                                [
-                                    'title' => 'Kumpulkan data',
-                                    'quadrant' => 'Q1',
-                                    'is_important' => true,
-                                    'is_urgent' => true,
-                                ],
-                                [
-                                    'title' => 'Tulis ringkasan',
-                                    'quadrant' => 'Q2',
-                                    'is_important' => true,
-                                    'is_urgent' => false,
-                                ],
-                            ],
-                        ],
-                    ],
-                ],
-            ])
+            ->withSession(['ai_conversation_id' => $conversation->id])
             ->post(route('ai.tasks.store'))
             ->assertRedirect(route('tasks.index'))
-            ->assertSessionHas('status', 'Tugas berhasil ditambahkan ke list.')
-            ->assertSessionMissing('ai_task_draft');
+            ->assertSessionHas('status', 'Tugas berhasil ditambahkan ke list.');
 
         $task = Task::query()->where('user_id', $user->id)->firstOrFail();
         $subtasks = $task->subtasks()->orderBy('id')->get();
@@ -174,6 +234,15 @@ class AiPageTest extends TestCase
         $this->assertSame(['Kumpulkan data', 'Tulis ringkasan'], $subtasks->pluck('title')->all());
         $this->assertTrue($subtasks[0]->is_important);
         $this->assertFalse($subtasks[1]->is_urgent);
+
+        $this->assertNotNull($planMessage->fresh()?->added_at);
+        $this->assertDatabaseCount('ai_messages', 2);
+
+        $this->get(route('ai.index'))
+            ->assertOk()
+            ->assertSee('Besok kirim laporan.')
+            ->assertSee('Kerjakan laporan lebih dulu.')
+            ->assertDontSee('Tambahkan ke list tugas');
     }
 
     public function test_it_does_not_add_an_empty_draft(): void
@@ -188,33 +257,119 @@ class AiPageTest extends TestCase
         $this->assertDatabaseCount('tasks', 0);
     }
 
-    public function test_it_clears_the_draft(): void
+    public function test_it_discards_the_draft_without_deleting_the_conversation(): void
     {
         $user = User::factory()->create();
+        $conversation = AiConversation::factory()->for($user)->create([
+            'title' => 'Besok kirim laporan.',
+        ]);
+
+        AiMessage::factory()->for($conversation, 'conversation')->create([
+            'role' => 'user',
+            'content' => 'Besok kirim laporan.',
+        ]);
+
+        $planMessage = AiMessage::factory()
+            ->for($conversation, 'conversation')
+            ->assistantPlan($this->planPayload())
+            ->create();
 
         $this->actingAs($user)
-            ->withSession([
-                'ai_task_draft' => [
-                    'source' => 'Besok kirim laporan.',
-                    'summary' => 'Kerjakan laporan lebih dulu.',
-                    'tasks' => [
-                        [
-                            'title' => 'Kirim laporan',
-                            'description' => null,
-                            'quadrant' => 'Q1',
-                            'is_important' => true,
-                            'is_urgent' => true,
-                            'deadline' => null,
-                            'reason' => 'Deadline paling dekat.',
-                            'subtasks' => [],
-                        ],
-                    ],
-                ],
-            ])
+            ->withSession(['ai_conversation_id' => $conversation->id])
             ->post(route('ai.clear'))
             ->assertRedirect(route('ai.index'))
-            ->assertSessionMissing('ai_task_draft')
-            ->assertSessionHas('status', 'Rencana AI dibersihkan.');
+            ->assertSessionHas('status', 'Rencana AI dibersihkan. Riwayat obrolan tetap tersimpan.');
+
+        $this->assertNotNull($planMessage->fresh()?->dismissed_at);
+        $this->assertDatabaseCount('ai_messages', 2);
+
+        $this->get(route('ai.index'))
+            ->assertOk()
+            ->assertSee('Besok kirim laporan.')
+            ->assertSee('Kerjakan laporan lebih dulu.')
+            ->assertDontSee('Tambahkan ke list tugas');
+    }
+
+    public function test_it_loads_a_previous_conversation(): void
+    {
+        $user = User::factory()->create();
+        $oldConversation = AiConversation::factory()->for($user)->create([
+            'title' => 'Obrolan lama.',
+        ]);
+
+        AiMessage::factory()->for($oldConversation, 'conversation')->create([
+            'role' => 'user',
+            'content' => 'Isi obrolan lama.',
+        ]);
+
+        $newConversation = AiConversation::factory()->for($user)->create([
+            'title' => 'Obrolan baru.',
+        ]);
+
+        AiMessage::factory()->for($newConversation, 'conversation')->create([
+            'role' => 'user',
+            'content' => 'Isi obrolan baru.',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('ai.index'))
+            ->assertOk()
+            ->assertSee('Isi obrolan baru.')
+            ->assertSee('Obrolan lama.')
+            ->assertDontSee('Isi obrolan lama.');
+
+        $this->get(route('ai.conversations.show', $oldConversation))
+            ->assertRedirect(route('ai.index'));
+
+        $this->get(route('ai.index'))
+            ->assertOk()
+            ->assertSee('Isi obrolan lama.')
+            ->assertSee('Obrolan baru.');
+    }
+
+    public function test_users_cannot_open_another_users_conversation(): void
+    {
+        $user = User::factory()->create();
+        $conversation = AiConversation::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('ai.conversations.show', $conversation))
+            ->assertNotFound();
+    }
+
+    public function test_it_starts_a_new_conversation_without_losing_history(): void
+    {
+        $user = User::factory()->create();
+        $conversation = AiConversation::factory()->for($user)->create([
+            'title' => 'Obrolan lama.',
+        ]);
+
+        AiMessage::factory()->for($conversation, 'conversation')->create([
+            'role' => 'user',
+            'content' => 'Isi obrolan lama.',
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['ai_conversation_id' => $conversation->id])
+            ->post(route('ai.conversations.store'))
+            ->assertRedirect(route('ai.index'));
+
+        $this->assertDatabaseCount('ai_conversations', 2);
+        $this->assertDatabaseCount('ai_messages', 1);
+
+        $newConversation = AiConversation::query()
+            ->where('user_id', $user->id)
+            ->latest('id')
+            ->firstOrFail();
+
+        $this->assertNotSame($conversation->id, $newConversation->id);
+        $this->assertSame($newConversation->id, session('ai_conversation_id'));
+
+        $this->get(route('ai.index'))
+            ->assertOk()
+            ->assertSee('Ada tugas apa hari ini?')
+            ->assertSee('Obrolan lama.')
+            ->assertDontSee('Isi obrolan lama.');
     }
 
     public function test_ai_plan_requests_are_throttled_to_twenty_per_minute(): void
@@ -224,21 +379,7 @@ class AiPageTest extends TestCase
         $this->mock(AiService::class)
             ->shouldReceive('planTasks')
             ->times(20)
-            ->andReturn([
-                'summary' => 'Rencana.',
-                'tasks' => [
-                    [
-                        'title' => 'Tugas',
-                        'description' => null,
-                        'quadrant' => 'Q4',
-                        'is_important' => false,
-                        'is_urgent' => false,
-                        'deadline' => null,
-                        'reason' => 'Alasan.',
-                        'subtasks' => [],
-                    ],
-                ],
-            ]);
+            ->andReturn($this->planPayload());
 
         $this->actingAs($user);
 
@@ -249,5 +390,42 @@ class AiPageTest extends TestCase
 
         $this->post(route('ai.plan'), ['description' => 'Deskripsi terakhir'])
             ->assertStatus(429);
+    }
+
+    /**
+     * Build a plan payload for AI service mocks.
+     *
+     * @return array{summary: string, tasks: list<array<string, mixed>>}
+     */
+    private function planPayload(string $title = 'Kirim laporan'): array
+    {
+        return [
+            'summary' => 'Kerjakan laporan lebih dulu.',
+            'tasks' => [
+                [
+                    'title' => $title,
+                    'description' => 'Laporan bulanan.',
+                    'quadrant' => 'Q1',
+                    'is_important' => true,
+                    'is_urgent' => true,
+                    'deadline' => now()->addDay()->toDateTimeString(),
+                    'reason' => 'Deadline paling dekat.',
+                    'subtasks' => [
+                        [
+                            'title' => 'Kumpulkan data',
+                            'quadrant' => 'Q1',
+                            'is_important' => true,
+                            'is_urgent' => true,
+                        ],
+                        [
+                            'title' => 'Tulis ringkasan',
+                            'quadrant' => 'Q2',
+                            'is_important' => true,
+                            'is_urgent' => false,
+                        ],
+                    ],
+                ],
+            ],
+        ];
     }
 }

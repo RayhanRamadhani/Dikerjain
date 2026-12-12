@@ -45,6 +45,8 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/ai/tasks', [AiController::class, 'store'])->name('ai.tasks.store');
     Route::post('/ai/clear', [AiController::class, 'clear'])->name('ai.clear');
+    Route::post('/ai/conversations', [AiController::class, 'newConversation'])->name('ai.conversations.store');
+    Route::get('/ai/conversations/{conversation}', [AiController::class, 'show'])->name('ai.conversations.show');
 
     // === B: Gugun ===
     Route::get('/condition', [ConditionController::class, 'index'])->name('condition.index');

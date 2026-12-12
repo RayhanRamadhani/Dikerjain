@@ -24,6 +24,14 @@ class AiServiceException extends Exception
     }
 
     /**
+     * Create an exception for a temporary AI rate limit.
+     */
+    public static function rateLimited(): self
+    {
+        return new self('AI sedang mencapai batas permintaan. Tunggu sebentar, lalu coba lagi.');
+    }
+
+    /**
      * Create an exception for a plan that could not be understood.
      */
     public static function couldNotUnderstand(): self
