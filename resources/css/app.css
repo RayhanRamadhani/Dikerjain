@@ -4,6 +4,14 @@
 
 @layer base {
     html {
+        color-scheme: light;
+    }
+
+    html.dark {
         color-scheme: dark;
     }
+}
+
+[x-cloak] {
+    display: none !important;
 }
