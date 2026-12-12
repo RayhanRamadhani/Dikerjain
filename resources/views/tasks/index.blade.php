@@ -35,9 +35,70 @@
                 </div>
             @endif
 
+            <form method="GET" action="{{ route('tasks.index') }}" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-gray-900">
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100">
+                        {{ __('Filter tugas') }}
+                    </h3>
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('Persempit daftar berdasarkan status atau kuadran.') }}
+                    </p>
+                </div>
+
+                <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+                    <div>
+                        <label for="status" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                            {{ __('Status') }}
+                        </label>
+                        <select
+                            id="status"
+                            name="status"
+                            class="mt-1 block w-full rounded-md border-gray-300 bg-white text-gray-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+                        >
+                            <option value="" @selected($statusFilter === null)>{{ __('Semua status') }}</option>
+                            <option value="todo" @selected($statusFilter === 'todo')>{{ __('Belum') }}</option>
+                            <option value="doing" @selected($statusFilter === 'doing')>{{ __('Dikerjakan') }}</option>
+                            <option value="done" @selected($statusFilter === 'done')>{{ __('Selesai') }}</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="quadrant" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                            {{ __('Kuadran') }}
+                        </label>
+                        <select
+                            id="quadrant"
+                            name="quadrant"
+                            class="mt-1 block w-full rounded-md border-gray-300 bg-white text-gray-900 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100"
+                        >
+                            <option value="" @selected($quadrantFilter === null)>{{ __('Semua kuadran') }}</option>
+                            <option value="Q1" @selected($quadrantFilter === 'Q1')>{{ __('Q1 - Penting + mendesak') }}</option>
+                            <option value="Q2" @selected($quadrantFilter === 'Q2')>{{ __('Q2 - Penting + tidak mendesak') }}</option>
+                            <option value="Q3" @selected($quadrantFilter === 'Q3')>{{ __('Q3 - Tidak penting + mendesak') }}</option>
+                            <option value="Q4" @selected($quadrantFilter === 'Q4')>{{ __('Q4 - Tidak penting + tidak mendesak') }}</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <x-primary-button>
+                            {{ __('Terapkan') }}
+                        </x-primary-button>
+
+                        @if ($hasFilters)
+                            <a
+                                href="{{ route('tasks.index') }}"
+                                class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-900"
+                            >
+                                {{ __('Reset') }}
+                            </a>
+                        @endif
+                    </div>
+                </div>
+            </form>
+
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <p class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ $tasks->total() }} tugas
+                    {{ $tasks->total() }} {{ $hasFilters ? __('tugas cocok') : __('tugas') }}
                 </p>
 
                 <div class="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm dark:border-white/10 dark:bg-gray-900">
@@ -77,17 +138,31 @@
 
             @if ($tasks->isEmpty())
                 <div class="rounded-lg border border-dashed border-gray-300 bg-white p-10 text-center dark:border-gray-700 dark:bg-gray-900">
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">
-                        {{ __('Belum ada tugas') }}
-                    </h3>
-                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                        Mulai dengan membuat tugas pertamamu.
-                    </p>
-                    <a href="{{ route('tasks.create') }}" class="mt-4 inline-flex">
-                        <x-primary-button type="button">
-                            {{ __('Buat Tugas') }}
-                        </x-primary-button>
-                    </a>
+                    @if ($hasFilters)
+                        <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+                            {{ __('Tidak ada tugas yang cocok') }}
+                        </h3>
+                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                            {{ __('Coba ubah pilihan filter atau tampilkan semua tugas.') }}
+                        </p>
+                        <a href="{{ route('tasks.index') }}" class="mt-4 inline-flex">
+                            <x-secondary-button type="button">
+                                {{ __('Reset filter') }}
+                            </x-secondary-button>
+                        </a>
+                    @else
+                        <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">
+                            {{ __('Belum ada tugas') }}
+                        </h3>
+                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                            Mulai dengan membuat tugas pertamamu.
+                        </p>
+                        <a href="{{ route('tasks.create') }}" class="mt-4 inline-flex">
+                            <x-primary-button type="button">
+                                {{ __('Buat Tugas') }}
+                            </x-primary-button>
+                        </a>
+                    @endif
                 </div>
             @else
                 <div :class="view === 'grid'
@@ -99,18 +174,6 @@
                             $task = $item['task'];
                             $rarity = $item['rarity'];
 
-                            $statusLabel = match ($task->status) {
-                                'doing' => 'Dikerjakan',
-                                'done' => 'Selesai',
-                                default => 'Belum',
-                            };
-
-                            $statusClasses = match ($task->status) {
-                                'doing' => 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-                                'done' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
-                                default => 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
-                            };
-
                             $subtaskProgress = $task->subtasks_count > 0
                                 ? round(($task->completed_subtasks_count / $task->subtasks_count) * 100)
                                 : 0;
@@ -121,13 +184,17 @@
                             <div class="flex items-start justify-between gap-3">
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-2">
-                                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $statusClasses }}">
-                                            {{ $statusLabel }}
-                                        </span>
+                                        <x-task-status-badge :status="$task->status" />
+                                        <x-quadrant-badge :quadrant="$task->quadrant" />
                                     </div>
 
                                     <h3 class="mt-2 text-base font-semibold leading-snug text-gray-900 dark:text-gray-100">
-                                        {{ $task->title }}
+                                        <a
+                                            href="{{ route('tasks.show', $task) }}"
+                                            class="transition hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-slate-50 dark:hover:text-indigo-300 dark:focus:ring-offset-gray-900"
+                                        >
+                                            {{ $task->title }}
+                                        </a>
                                     </h3>
                                 </div>
 
@@ -158,17 +225,68 @@
                                         class="absolute right-9 top-0 z-20 flex items-center"
                                         role="menu"
                                     >
-                                        <a
-                                            href="{{ route('tasks.edit', $task) }}"
-                                            class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-gray-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
-                                            title="Edit tugas"
-                                            aria-label="Edit tugas"
-                                            role="menuitem"
-                                        >
-                                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.862 4.487Zm0 0L19.5 7.125" />
-                                            </svg>
-                                        </a>
+                                        <div class="flex items-center gap-1">
+                                            <a
+                                                href="{{ route('tasks.show', $task) }}"
+                                                class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-gray-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
+                                                title="Lihat detail tugas"
+                                                aria-label="Lihat detail tugas"
+                                                role="menuitem"
+                                            >
+                                                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                                                </svg>
+                                            </a>
+
+                                            @if ($task->status === 'done')
+                                                <form method="POST" action="{{ route('tasks.reopen', $task) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+
+                                                    <button
+                                                        type="submit"
+                                                        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-amber-50 hover:text-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:text-gray-300 dark:hover:bg-amber-500/10 dark:hover:text-amber-300"
+                                                        title="Buka lagi tugas"
+                                                        aria-label="Buka lagi tugas"
+                                                        role="menuitem"
+                                                    >
+                                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
+                                                        </svg>
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <form method="POST" action="{{ route('tasks.complete', $task) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+
+                                                    <button
+                                                        type="submit"
+                                                        class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-emerald-50 hover:text-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:text-gray-300 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
+                                                        title="Tandai selesai"
+                                                        aria-label="Tandai selesai"
+                                                        role="menuitem"
+                                                    >
+                                                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                                                        </svg>
+                                                    </button>
+                                                </form>
+                                            @endif
+
+                                            <a
+                                                href="{{ route('tasks.edit', $task) }}"
+                                                class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-gray-300 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300"
+                                                title="Edit tugas"
+                                                aria-label="Edit tugas"
+                                                role="menuitem"
+                                            >
+                                                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.862 4.487Zm0 0L19.5 7.125" />
+                                                </svg>
+                                            </a>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

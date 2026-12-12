@@ -35,7 +35,7 @@ class TaskRarity
             return 'common';
         }
 
-        $quadrant = self::quadrant($task);
+        $quadrant = $task->quadrant;
         $deadline = $task->deadline;
         $isDueWithinThreeDays = $deadline !== null && $deadline->lte(now()->addDays(3));
         $isDueWithinSevenDays = $deadline !== null && $deadline->lte(now()->addDays(7));
@@ -45,19 +45,6 @@ class TaskRarity
             $quadrant === 'Q1' || (in_array($quadrant, ['Q2', 'Q3'], true) && $isDueWithinThreeDays) => 'epic',
             in_array($quadrant, ['Q2', 'Q3'], true) || $isDueWithinSevenDays => 'rare',
             default => 'common',
-        };
-    }
-
-    /**
-     * Resolve the task's Eisenhower quadrant.
-     */
-    private static function quadrant(Task $task): string
-    {
-        return match (true) {
-            $task->is_important && $task->is_urgent => 'Q1',
-            $task->is_important => 'Q2',
-            $task->is_urgent => 'Q3',
-            default => 'Q4',
         };
     }
 
