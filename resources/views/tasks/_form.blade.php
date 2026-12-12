@@ -3,7 +3,11 @@
 
     $isImportant = filter_var(old('is_important', $task?->is_important ?? false), FILTER_VALIDATE_BOOLEAN);
     $isUrgent = filter_var(old('is_urgent', $task?->is_urgent ?? false), FILTER_VALIDATE_BOOLEAN);
+    $startDateValue = old('start_date', $task?->start_date?->format('Y-m-d\TH:i'));
     $deadlineValue = old('deadline', $task?->deadline?->format('Y-m-d\TH:i'));
+    $hasDeadline = session()->hasOldInput()
+        ? filter_var(old('has_deadline', false), FILTER_VALIDATE_BOOLEAN)
+        : $task?->deadline !== null;
 
     $defaultSubtasks = [];
 
@@ -45,6 +49,7 @@
         subtasks: @js($subtaskRows),
         isImportant: {{ $isImportant ? 'true' : 'false' }},
         isUrgent: {{ $isUrgent ? 'true' : 'false' }},
+        hasDeadline: {{ $hasDeadline ? 'true' : 'false' }},
         quadrantOptions: [
             {
                 code: 'Q1',
@@ -52,9 +57,9 @@
                 description: 'Kerjakan sekarang',
                 important: true,
                 urgent: true,
-                badgeClasses: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
-                selectedClasses: 'border-rose-400 bg-rose-50 ring-2 ring-rose-500/20 dark:border-rose-500/50 dark:bg-rose-500/10',
-                iconClasses: 'text-rose-600 dark:text-rose-400',
+                badgeClasses: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+                selectedClasses: 'border-amber-400 bg-amber-50 ring-2 ring-amber-500/20 dark:border-amber-500/50 dark:bg-amber-500/10',
+                iconClasses: 'text-amber-600 dark:text-amber-400',
             },
             {
                 code: 'Q2',
@@ -62,9 +67,9 @@
                 description: 'Jadwalkan',
                 important: true,
                 urgent: false,
-                badgeClasses: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
-                selectedClasses: 'border-indigo-400 bg-indigo-50 ring-2 ring-indigo-500/20 dark:border-indigo-500/50 dark:bg-indigo-500/10',
-                iconClasses: 'text-indigo-600 dark:text-indigo-400',
+                badgeClasses: 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
+                selectedClasses: 'border-violet-400 bg-violet-50 ring-2 ring-violet-500/20 dark:border-violet-500/50 dark:bg-violet-500/10',
+                iconClasses: 'text-violet-600 dark:text-violet-400',
             },
             {
                 code: 'Q3',
@@ -72,9 +77,9 @@
                 description: 'Delegasikan',
                 important: false,
                 urgent: true,
-                badgeClasses: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-                selectedClasses: 'border-amber-400 bg-amber-50 ring-2 ring-amber-500/20 dark:border-amber-500/50 dark:bg-amber-500/10',
-                iconClasses: 'text-amber-600 dark:text-amber-400',
+                badgeClasses: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+                selectedClasses: 'border-sky-400 bg-sky-50 ring-2 ring-sky-500/20 dark:border-sky-500/50 dark:bg-sky-500/10',
+                iconClasses: 'text-sky-600 dark:text-sky-400',
             },
             {
                 code: 'Q4',
@@ -82,9 +87,9 @@
                 description: 'Buang / nanti',
                 important: false,
                 urgent: false,
-                badgeClasses: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
-                selectedClasses: 'border-gray-400 bg-gray-100 ring-2 ring-gray-500/20 dark:border-gray-500 dark:bg-gray-700/50',
-                iconClasses: 'text-gray-600 dark:text-gray-300',
+                badgeClasses: 'bg-slate-100 text-slate-600 dark:bg-slate-700/50 dark:text-slate-300',
+                selectedClasses: 'border-slate-400 bg-slate-100 ring-2 ring-slate-500/20 dark:border-slate-500 dark:bg-slate-700/50',
+                iconClasses: 'text-slate-600 dark:text-slate-300',
             },
         ],
         addSubtask() {
@@ -150,66 +155,110 @@
                 <x-input-error :messages="$errors->get('description')" class="mt-2" />
             </div>
 
-            <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <div class="rounded-xl border border-gray-200 bg-gray-50/60 p-4 dark:border-white/10 dark:bg-gray-800/30">
                 <div>
-                    <x-input-label for="deadline" :value="__('Deadline (opsional)')" />
-                    <x-text-input
-                        id="deadline"
-                        name="deadline"
-                        type="datetime-local"
-                        class="mt-1 block w-full"
-                        :value="$deadlineValue"
-                    />
-                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                        Kosongkan kalau tugas ini belum punya tenggat.
+                    <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        {{ __('Rentang tanggal') }}
                     </p>
-                    <x-input-error :messages="$errors->get('deadline')" class="mt-2" />
+                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                        Tentukan kapan tugas ini dimulai dan kapan tenggatnya.
+                    </p>
                 </div>
 
-                <div>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <x-input-label :value="__('Prioritas Eisenhower')" />
-                        <span class="text-xs text-gray-500 dark:text-gray-400">
-                            {{ __('Pilih 1 dari 4 kuadran') }}
-                        </span>
+                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <x-input-label for="start_date" :value="__('Dari tanggal (opsional)')" />
+                        <x-text-input
+                            id="start_date"
+                            name="start_date"
+                            type="datetime-local"
+                            class="mt-1 block w-full"
+                            :value="$startDateValue"
+                        />
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            Kapan tugas ini mulai.
+                        </p>
+                        <x-input-error :messages="$errors->get('start_date')" class="mt-2" />
                     </div>
 
-                    <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <template x-for="option in quadrantOptions" :key="option.code">
-                            <button
-                                type="button"
-                                @click="setTaskQuadrant(option)"
-                                :class="isTaskQuadrant(option)
-                                    ? option.selectedClasses
-                                    : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:hover:bg-gray-800'"
-                                :aria-pressed="isTaskQuadrant(option)"
-                                class="w-full rounded-lg border p-3 text-left transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-900"
-                            >
-                                <span class="flex items-center justify-between gap-2">
-                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="option.badgeClasses" x-text="option.code"></span>
-                                    <svg
-                                        x-show="isTaskQuadrant(option)"
-                                        x-cloak
-                                        class="h-4 w-4"
-                                        :class="option.iconClasses"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke-width="2"
-                                        stroke="currentColor"
-                                    >
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                    </svg>
-                                </span>
-                                <span class="mt-2 block text-sm font-medium text-gray-900 dark:text-gray-100" x-text="option.title"></span>
-                                <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400" x-text="option.description"></span>
-                            </button>
-                        </template>
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="has_deadline" class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                                <input
+                                    id="has_deadline"
+                                    name="has_deadline"
+                                    type="checkbox"
+                                    value="1"
+                                    x-model="hasDeadline"
+                                    class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-950 dark:focus:ring-indigo-500"
+                                >
+                                {{ __('Sampai tanggal') }}
+                            </label>
+                            <span class="text-xs text-gray-500 dark:text-gray-400">
+                                Centang kalau ada tenggat.
+                            </span>
+                        </div>
+                        <x-text-input
+                            id="deadline"
+                            x-ref="deadline"
+                            name="deadline"
+                            type="datetime-local"
+                            class="mt-2 block w-full disabled:cursor-not-allowed disabled:opacity-50"
+                            :value="$deadlineValue"
+                            x-bind:disabled="!hasDeadline"
+                            x-bind:required="hasDeadline"
+                        />
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            Batas akhir pengerjaan tugas.
+                        </p>
+                        <x-input-error :messages="$errors->get('deadline')" class="mt-2" />
                     </div>
-
-                    <input type="hidden" name="is_important" value="{{ $isImportant ? '1' : '0' }}" x-bind:value="isImportant ? '1' : '0'">
-                    <input type="hidden" name="is_urgent" value="{{ $isUrgent ? '1' : '0' }}" x-bind:value="isUrgent ? '1' : '0'">
                 </div>
+            </div>
+
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <x-input-label :value="__('Seberapa penting tugasnya?')" />
+                    <span class="text-xs text-gray-500 dark:text-gray-400">
+                        {{ __('Pilih salah satu.') }}
+                    </span>
+                </div>
+
+                <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                    <template x-for="option in quadrantOptions" :key="option.code">
+                        <button
+                            type="button"
+                            @click="setTaskQuadrant(option)"
+                            :class="isTaskQuadrant(option)
+                                ? option.selectedClasses
+                                : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:hover:bg-gray-800'"
+                            :aria-pressed="isTaskQuadrant(option)"
+                            class="w-full rounded-lg border p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-900"
+                        >
+                            <span class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="option.badgeClasses" x-text="option.code"></span>
+                                <svg
+                                    x-show="isTaskQuadrant(option)"
+                                    x-cloak
+                                    class="h-4 w-4"
+                                    :class="option.iconClasses"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke-width="2"
+                                    stroke="currentColor"
+                                >
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                </svg>
+                            </span>
+                            <span class="mt-2 block text-sm font-medium text-gray-900 dark:text-gray-100" x-text="option.title"></span>
+                            <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400" x-text="option.description"></span>
+                        </button>
+                    </template>
+                </div>
+
+                <input type="hidden" name="is_important" value="{{ $isImportant ? '1' : '0' }}" x-bind:value="isImportant ? '1' : '0'">
+                <input type="hidden" name="is_urgent" value="{{ $isUrgent ? '1' : '0' }}" x-bind:value="isUrgent ? '1' : '0'">
             </div>
         </div>
     </div>
@@ -222,7 +271,7 @@
                         {{ __('Subtugas') }}
                     </h3>
                     <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                        Pecah tugas jadi langkah kecil. Tiap subtugas punya prioritasnya sendiri.
+                        Pecah tugas jadi langkah kecil. Tiap subtugas punya tingkat kepentingannya sendiri.
                     </p>
                 </div>
 
@@ -283,7 +332,7 @@
 
                         <div class="mt-3">
                             <p class="text-xs font-medium text-gray-600 dark:text-gray-400">
-                                {{ __('Kuadran subtugas') }}
+                                {{ __('Seberapa penting subtugasnya?') }}
                             </p>
 
                             <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">

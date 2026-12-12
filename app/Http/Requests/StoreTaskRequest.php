@@ -48,7 +48,11 @@ class StoreTaskRequest extends FormRequest
             ->values()
             ->all();
 
+        $hasDeadline = $this->boolean('has_deadline');
+
         $this->merge([
+            'has_deadline' => $hasDeadline,
+            'deadline' => $hasDeadline ? $this->input('deadline') : null,
             'is_important' => $this->boolean('is_important'),
             'is_urgent' => $this->boolean('is_urgent'),
             'subtasks' => $subtasks,
@@ -65,7 +69,14 @@ class StoreTaskRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'deadline' => ['nullable', 'date'],
+            'start_date' => ['nullable', 'date'],
+            'has_deadline' => ['boolean'],
+            'deadline' => array_values(array_filter([
+                'nullable',
+                'date',
+                $this->boolean('has_deadline') ? 'required' : null,
+                $this->filled('start_date') ? 'after_or_equal:start_date' : null,
+            ])),
             'is_important' => ['boolean'],
             'is_urgent' => ['boolean'],
             'subtasks' => ['array', 'max:50'],
@@ -87,7 +98,10 @@ class StoreTaskRequest extends FormRequest
             'title.required' => 'Judul tugas wajib diisi.',
             'title.max' => 'Judul tugas maksimal 255 karakter.',
             'description.max' => 'Deskripsi maksimal 5000 karakter.',
-            'deadline.date' => 'Deadline harus berupa tanggal yang valid.',
+            'start_date.date' => 'Tanggal mulai harus berupa tanggal yang valid.',
+            'deadline.date' => 'Tanggal tenggat harus berupa tanggal yang valid.',
+            'deadline.required' => 'Tanggal tenggat wajib diisi kalau kamu mencentang Sampai.',
+            'deadline.after_or_equal' => 'Tanggal tenggat tidak boleh sebelum tanggal mulai.',
             'subtasks.array' => 'Data subtugas tidak valid.',
             'subtasks.max' => 'Maksimal 50 subtugas dalam satu tugas.',
             'subtasks.*.id.integer' => 'ID subtugas tidak valid.',

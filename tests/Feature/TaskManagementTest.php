@@ -28,6 +28,8 @@ class TaskManagementTest extends TestCase
         $response->assertOk();
         $response->assertViewIs('tasks.create');
         $response->assertSee('Tambah Subtugas');
+        $response->assertSee('Seberapa penting tugasnya?');
+        $response->assertDontSee('Prioritas Eisenhower');
     }
 
     public function test_user_can_create_task_with_subtasks(): void
@@ -37,6 +39,8 @@ class TaskManagementTest extends TestCase
         $response = $this->actingAs($user)->post(route('tasks.store'), [
             'title' => 'Selesaikan laporan praktikum',
             'description' => 'Kumpulkan besok malam.',
+            'start_date' => '2026-12-18T09:00',
+            'has_deadline' => '1',
             'deadline' => '2026-12-20T23:59',
             'is_important' => '1',
             'is_urgent' => '0',
@@ -56,6 +60,7 @@ class TaskManagementTest extends TestCase
         $this->assertSame('Kumpulkan besok malam.', $task->description);
         $this->assertTrue($task->is_important);
         $this->assertFalse($task->is_urgent);
+        $this->assertSame('2026-12-18 09:00:00', $task->start_date?->format('Y-m-d H:i:s'));
         $this->assertSame('2026-12-20 23:59:00', $task->deadline?->format('Y-m-d H:i:s'));
 
         $this->assertDatabaseCount('subtasks', 2);
@@ -71,6 +76,45 @@ class TaskManagementTest extends TestCase
             'is_important' => false,
             'is_urgent' => false,
         ]);
+    }
+
+    public function test_deadline_cannot_be_earlier_than_the_start_date(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post(route('tasks.store'), [
+            'title' => 'Tugas dengan tanggal terbalik',
+            'start_date' => '2026-12-20T10:00',
+            'has_deadline' => '1',
+            'deadline' => '2026-12-19T10:00',
+            'is_important' => '1',
+            'is_urgent' => '0',
+            'subtasks' => [],
+        ]);
+
+        $response->assertSessionHasErrors(['deadline']);
+        $this->assertDatabaseCount('tasks', 0);
+    }
+
+    public function test_unchecking_deadline_clears_it_when_updating(): void
+    {
+        $user = User::factory()->create();
+        $task = Task::factory()->todo()->for($user)->create([
+            'start_date' => now(),
+            'deadline' => now()->addDay(),
+        ]);
+
+        $response = $this->actingAs($user)->put(route('tasks.update', $task), [
+            'title' => 'Tugas tanpa tenggat',
+            'start_date' => now()->format('Y-m-d\TH:i'),
+            'is_important' => '1',
+            'is_urgent' => '0',
+            'subtasks' => [],
+        ]);
+
+        $response->assertRedirect(route('tasks.index'));
+        $this->assertNull($task->refresh()->deadline);
+        $this->assertNotNull($task->start_date);
     }
 
     public function test_create_task_requires_a_title(): void
@@ -123,6 +167,7 @@ class TaskManagementTest extends TestCase
         $response = $this->actingAs($user)->put(route('tasks.update', $task), [
             'title' => 'Judul baru',
             'description' => 'Deskripsi baru',
+            'start_date' => '2026-12-18T08:00',
             'deadline' => null,
             'is_important' => '1',
             'is_urgent' => '0',
@@ -151,6 +196,8 @@ class TaskManagementTest extends TestCase
         $this->assertSame('Deskripsi baru', $task->description);
         $this->assertTrue($task->is_important);
         $this->assertFalse($task->is_urgent);
+        $this->assertSame('2026-12-18 08:00:00', $task->start_date?->format('Y-m-d H:i:s'));
+        $this->assertNull($task->deadline);
 
         $keptSubtask->refresh();
 

@@ -112,6 +112,7 @@ class TaskController extends Controller
         return Arr::only($validated, [
             'title',
             'description',
+            'start_date',
             'deadline',
             'is_important',
             'is_urgent',

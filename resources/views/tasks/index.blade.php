@@ -184,12 +184,23 @@
                                     <svg class="h-3.5 w-3.5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
                                     </svg>
-                                    <span>Deadline:</span>
-                                    @if ($task->deadline)
+                                    @if ($task->start_date && $task->deadline)
+                                        <span>Jadwal:</span>
+                                        <span>{{ $task->start_date->format('d M Y, H:i') }}</span>
+                                        <span>s/d</span>
+                                        <span class="{{ $task->deadline->isPast() && $task->status !== 'done' ? 'font-semibold text-amber-600 dark:text-amber-400' : '' }}">
+                                            {{ $task->deadline->format('d M Y, H:i') }}
+                                        </span>
+                                    @elseif ($task->start_date)
+                                        <span>Mulai:</span>
+                                        <span>{{ $task->start_date->format('d M Y, H:i') }}</span>
+                                    @elseif ($task->deadline)
+                                        <span>Deadline:</span>
                                         <span class="{{ $task->deadline->isPast() && $task->status !== 'done' ? 'font-semibold text-amber-600 dark:text-amber-400' : '' }}">
                                             {{ $task->deadline->format('d M Y, H:i') }}
                                         </span>
                                     @else
+                                        <span>Jadwal:</span>
                                         <span>tidak ada</span>
                                     @endif
                                 </span>
