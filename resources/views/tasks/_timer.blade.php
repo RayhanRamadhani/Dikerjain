@@ -21,7 +21,7 @@
         ? \App\Services\FuzzyMamdani::evaluate(
             energy: (float) $latestCondition->energy,
             stress: (float) $latestCondition->stress,
-            workload: (float) $latestCondition->workload,
+            workload: \App\Services\TaskLoad::forUser($timerUser),
         )
         : null;
 

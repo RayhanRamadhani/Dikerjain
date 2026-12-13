@@ -37,21 +37,24 @@ class ConditionController extends Controller
             ->all();
 
         $latestAdvice = null;
-        $recommendedMinutes = session('condition_result.recommended_minutes');
+        $recommendedMinutes = null;
 
         if ($latestLog !== null) {
-            if ($recommendedMinutes === null) {
-                $recommendedMinutes = FuzzyMamdani::evaluate(
-                    energy: (float) $latestLog->energy,
-                    stress: (float) $latestLog->stress,
-                    workload: (float) $latestLog->workload,
-                )['recommended_minutes'];
-            }
+            $evaluated = FuzzyMamdani::evaluate(
+                energy: (float) $latestLog->energy,
+                stress: (float) $latestLog->stress,
+                workload: $workload,
+            );
+
+            $recommendedMinutes = $evaluated['recommended_minutes'];
+            $latestLog->score = $evaluated['score'];
+            $latestLog->label = $evaluated['label'];
+            $latestLog->workload = $workload;
 
             $latestAdvice = FuzzyMamdani::contextualAdvice(
-                score: (float) $latestLog->score,
+                score: $evaluated['score'],
                 availableQuadrants: $activeQuadrants,
-                recommendedMinutes: (int) $recommendedMinutes,
+                recommendedMinutes: $recommendedMinutes,
             );
         }
 
@@ -87,8 +90,12 @@ class ConditionController extends Controller
             'label' => $result['label'],
         ]);
 
+        $targetRoute = $request->input('redirect_to') === 'dashboard'
+            ? 'dashboard'
+            : 'condition.index';
+
         return redirect()
-            ->route('condition.index')
+            ->route($targetRoute)
             ->with('status', 'Kondisi kamu berhasil dihitung dan disimpan.')
             ->with('condition_result', $result);
     }
