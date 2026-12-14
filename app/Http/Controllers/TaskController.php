@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreTaskRequest;
 use App\Http\Requests\UpdateTaskRequest;
 use App\Models\Task;
+use App\Services\AiConversationService;
 use App\Support\TaskRarity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,9 +73,24 @@ class TaskController extends Controller
     /**
      * Show the form for creating a new task.
      */
-    public function create(): View
+    public function create(Request $request, AiConversationService $aiConversations): View
     {
-        return view('tasks.create');
+        $conversation = $aiConversations->activeConversation(
+            $request->user(),
+            $request->session()->get('ai_conversation_id'),
+        );
+
+        return view('tasks.create', [
+            'aiPlan' => $conversation === null ? null : $aiConversations->activePlan($conversation),
+            'aiMessages' => $conversation === null
+                ? collect()
+                : $conversation->messages()
+                    ->reorder()
+                    ->latest('id')
+                    ->limit(4)
+                    ->get()
+                    ->reverse(),
+        ]);
     }
 
     /**

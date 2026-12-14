@@ -20,9 +20,11 @@ class PlanTasksRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('description'))) {
+        $description = $this->input('ai_description', $this->input('description'));
+
+        if (is_string($description)) {
             $this->merge([
-                'description' => trim($this->input('description')),
+                'description' => trim($description),
             ]);
         }
     }
@@ -36,6 +38,7 @@ class PlanTasksRequest extends FormRequest
     {
         return [
             'description' => ['required', 'string', 'max:5000'],
+            'context' => ['nullable', 'in:ai,task-create'],
         ];
     }
 

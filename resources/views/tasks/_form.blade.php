@@ -45,6 +45,7 @@
     method="POST"
     action="{{ $formAction }}"
     class="space-y-6"
+    @fill-task-form.window="fillFromAi($event.detail)"
     x-data="{
         subtasks: @js($subtaskRows),
         isImportant: {{ $isImportant ? 'true' : 'false' }},
@@ -118,6 +119,27 @@
             subtask.is_important = option.important;
             subtask.is_urgent = option.urgent;
         },
+        fillFromAi(task) {
+            this.$refs.title.value = task.title ?? '';
+            this.$refs.description.value = task.description ?? '';
+            this.$refs.startDate.value = '';
+            this.hasDeadline = Boolean(task.deadline);
+            this.isImportant = Boolean(task.is_important);
+            this.isUrgent = Boolean(task.is_urgent);
+            this.subtasks = (task.subtasks ?? []).map((subtask, index) => ({
+                uid: 'ai-' + Date.now() + '-' + index,
+                id: null,
+                title: subtask.title ?? '',
+                is_important: Boolean(subtask.is_important),
+                is_urgent: Boolean(subtask.is_urgent),
+            }));
+
+            this.$nextTick(() => {
+                this.$refs.deadline.value = task.deadline ?? '';
+                this.$refs.title?.focus();
+                this.$el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        },
     }"
 >
     @csrf
@@ -132,6 +154,7 @@
                 <x-input-label for="title" :value="__('Judul Tugas')" />
                 <x-text-input
                     id="title"
+                    x-ref="title"
                     name="title"
                     type="text"
                     class="mt-1 block w-full"
@@ -147,6 +170,7 @@
                 <x-input-label for="description" :value="__('Deskripsi (opsional)')" />
                 <textarea
                     id="description"
+                    x-ref="description"
                     name="description"
                     rows="4"
                     class="mt-1 block w-full rounded-md border-gray-300 bg-white text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:placeholder:text-gray-500"
@@ -170,6 +194,7 @@
                         <x-input-label for="start_date" :value="__('Dari tanggal (opsional)')" />
                         <x-text-input
                             id="start_date"
+                            x-ref="startDate"
                             name="start_date"
                             type="datetime-local"
                             class="mt-1 block w-full"

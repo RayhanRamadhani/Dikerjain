@@ -79,6 +79,62 @@ class AiPageTest extends TestCase
             ->assertSee('Tambahkan ke list tugas');
     }
 
+    public function test_planning_from_the_task_create_form_returns_to_the_form(): void
+    {
+        $user = User::factory()->create();
+
+        $this->mock(AiService::class)
+            ->shouldReceive('planTasks')
+            ->once()
+            ->withArgs(fn (User $aiUser, string $description, array $history): bool => $aiUser->is($user)
+                && $description === 'Besok kirim laporan.'
+                && $history === [])
+            ->andReturn($this->planPayload());
+
+        $response = $this->actingAs($user)
+            ->post(route('ai.plan'), [
+                'ai_description' => 'Besok kirim laporan.',
+                'context' => 'task-create',
+            ]);
+
+        $response->assertRedirect(route('tasks.create'));
+        $response->assertSessionHas('status', 'Rencana tugas berhasil dibuat. Cek dulu sebelum ditambahkan.');
+
+        $conversation = AiConversation::query()
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        $this->assertCount(2, $conversation->messages()->get());
+        $this->assertDatabaseHas('ai_messages', [
+            'ai_conversation_id' => $conversation->id,
+            'role' => 'user',
+            'content' => 'Besok kirim laporan.',
+        ]);
+    }
+
+    public function test_failed_planning_from_the_task_create_form_returns_to_the_form(): void
+    {
+        $user = User::factory()->create();
+
+        $this->mock(AiService::class)
+            ->shouldReceive('planTasks')
+            ->once()
+            ->andThrow(AiServiceException::unavailable());
+
+        $response = $this->actingAs($user)
+            ->from(route('tasks.create'))
+            ->post(route('ai.plan'), [
+                'ai_description' => 'Besok kirim laporan.',
+                'context' => 'task-create',
+            ]);
+
+        $response->assertRedirect(route('tasks.create'));
+        $response->assertSessionHas('error', 'AI lagi sibuk, coba lagi.');
+        $response->assertSessionHasInput('ai_description', 'Besok kirim laporan.');
+        $this->assertDatabaseCount('ai_conversations', 0);
+        $this->assertDatabaseCount('ai_messages', 0);
+    }
+
     public function test_it_handles_ai_plan_errors_friendly_and_keeps_the_description(): void
     {
         $user = User::factory()->create();
