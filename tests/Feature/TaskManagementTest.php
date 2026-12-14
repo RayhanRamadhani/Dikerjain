@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiConversation;
+use App\Models\AiMessage;
 use App\Models\Subtask;
 use App\Models\Task;
 use App\Models\User;
@@ -31,9 +33,97 @@ class TaskManagementTest extends TestCase
 
         $response->assertOk();
         $response->assertViewIs('tasks.create');
+        $response->assertSee('Asisten AI');
         $response->assertSee('Tambah Subtugas');
         $response->assertSee('Seberapa penting tugasnya?');
         $response->assertDontSee('Prioritas Eisenhower');
+    }
+
+    public function test_create_form_shows_the_active_ai_plan_for_autofill(): void
+    {
+        $user = User::factory()->create();
+        $conversation = AiConversation::factory()->for($user)->create([
+            'title' => 'Rencana laporan.',
+        ]);
+
+        AiMessage::factory()->for($conversation, 'conversation')->create([
+            'role' => 'user',
+            'content' => 'Besok kirim laporan.',
+        ]);
+
+        AiMessage::factory()
+            ->for($conversation, 'conversation')
+            ->assistantPlan([
+                'summary' => 'Kerjakan laporan lebih dulu.',
+                'tasks' => [
+                    [
+                        'title' => 'Kirim laporan',
+                        'description' => 'Laporan bulanan.',
+                        'quadrant' => 'Q1',
+                        'is_important' => true,
+                        'is_urgent' => true,
+                        'deadline' => now()->addDay()->toDateTimeString(),
+                        'reason' => 'Deadline paling dekat.',
+                        'subtasks' => [
+                            [
+                                'title' => 'Kumpulkan data',
+                                'quadrant' => 'Q1',
+                                'is_important' => true,
+                                'is_urgent' => true,
+                            ],
+                        ],
+                    ],
+                ],
+            ])
+            ->create();
+
+        $this->actingAs($user)
+            ->withSession(['ai_conversation_id' => $conversation->id])
+            ->get(route('tasks.create'))
+            ->assertOk()
+            ->assertSee('Besok kirim laporan.')
+            ->assertSee('Rencana prioritas')
+            ->assertSee('Kirim laporan')
+            ->assertSee('Isi form')
+            ->assertSee('fill-task-form', false)
+            ->assertSee('ai-description');
+    }
+
+    public function test_create_form_hides_a_plan_that_is_already_added(): void
+    {
+        $user = User::factory()->create();
+        $conversation = AiConversation::factory()->for($user)->create();
+
+        $planMessage = AiMessage::factory()
+            ->for($conversation, 'conversation')
+            ->assistantPlan([
+                'summary' => 'Kerjakan laporan lebih dulu.',
+                'tasks' => [
+                    [
+                        'title' => 'Kirim laporan',
+                        'description' => null,
+                        'quadrant' => 'Q1',
+                        'is_important' => true,
+                        'is_urgent' => true,
+                        'deadline' => null,
+                        'reason' => 'Deadline paling dekat.',
+                        'subtasks' => [],
+                    ],
+                ],
+            ])
+            ->create([
+                'added_at' => now(),
+            ]);
+
+        $this->assertNotNull($planMessage->added_at);
+
+        $this->actingAs($user)
+            ->withSession(['ai_conversation_id' => $conversation->id])
+            ->get(route('tasks.create'))
+            ->assertOk()
+            ->assertSee('Asisten AI')
+            ->assertDontSee('Rencana prioritas')
+            ->assertDontSee('Pilih satu untuk mengisi form.');
     }
 
     public function test_user_can_create_task_with_subtasks(): void
