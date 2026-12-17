@@ -45,9 +45,15 @@
     method="POST"
     action="{{ $formAction }}"
     class="flex flex-col gap-gutter-lg"
-    @fill-task-form.window="fillFromAi($event.detail)"
+    @fill-task-form.window="fillFromAi($event.detail, $event.detail.__auto ?? false)"
     x-data="{
         subtasks: @js($subtaskRows),
+        aiFilled: false,
+        aiFilledFields: {
+            identity: false,
+            deadline: false,
+            quadrant: false,
+        },
         isImportant: {{ $isImportant ? 'true' : 'false' }},
         isUrgent: {{ $isUrgent ? 'true' : 'false' }},
         hasDeadline: {{ $hasDeadline ? 'true' : 'false' }},
@@ -100,6 +106,7 @@
                 title: '',
                 is_important: false,
                 is_urgent: false,
+                fromAi: false,
             });
         },
         removeSubtask(index) {
@@ -119,7 +126,13 @@
             subtask.is_important = option.important;
             subtask.is_urgent = option.urgent;
         },
-        fillFromAi(task) {
+        fillFromAi(task, auto = false) {
+            this.aiFilled = true;
+            this.aiFilledFields = {
+                identity: true,
+                deadline: Boolean(task.deadline),
+                quadrant: true,
+            };
             this.$refs.title.value = task.title ?? '';
             this.$refs.description.value = task.description ?? '';
             this.$refs.startDate.value = '';
@@ -132,12 +145,16 @@
                 title: subtask.title ?? '',
                 is_important: Boolean(subtask.is_important),
                 is_urgent: Boolean(subtask.is_urgent),
+                fromAi: true,
             }));
 
             this.$nextTick(() => {
                 this.$refs.deadline.value = task.deadline ?? '';
-                this.$refs.title?.focus();
-                this.$el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+                if (!auto) {
+                    this.$refs.title?.focus();
+                    this.$el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
             });
         },
     }"
@@ -148,8 +165,35 @@
         @method($formMethod)
     @endif
 
+    <input type="hidden" name="from_ai_plan" :value="aiFilled ? '1' : '0'">
+
+    <div
+        x-show="aiFilled"
+        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter-start="opacity-0 -translate-y-1"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        x-cloak
+        class="flex items-start gap-gutter-sm rounded-xl border border-light-success/40 bg-light-success-container px-gutter-md py-3 dark:border-dark-success/40 dark:bg-dark-success-container"
+        role="status"
+    >
+        <span class="material-symbols-outlined text-title-md text-light-success dark:text-dark-success" aria-hidden="true">check_circle</span>
+        <div class="flex flex-col gap-0.5">
+            <p class="font-label text-label-md text-light-on-success-container dark:text-dark-on-success-container">
+                Rencana AI sudah diisi ke form
+            </p>
+            <p class="font-body text-body-sm text-light-on-success-container/80 dark:text-dark-on-success-container/80">
+                Periksa kembali detailnya sebelum disimpan.
+            </p>
+        </div>
+    </div>
+
     <!-- Identitas -->
-    <section class="flex flex-col gap-gutter-md rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container">
+    <section
+        class="flex flex-col gap-gutter-md rounded-xl border bg-light-surface-container p-gutter-lg transition-colors dark:bg-dark-surface-container"
+        :class="aiFilledFields.identity
+            ? 'border-light-success ring-1 ring-light-success/30 dark:border-dark-success dark:ring-dark-success/30'
+            : 'border-light-outline-variant dark:border-dark-outline-variant'"
+    >
         <div class="flex flex-col gap-gutter-xs">
             <label for="title" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Judul Tugas</label>
             <input
@@ -181,7 +225,12 @@
     </section>
 
     <!-- Rentang Tanggal -->
-    <section class="flex flex-col gap-gutter-md rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container">
+    <section
+        class="flex flex-col gap-gutter-md rounded-xl border bg-light-surface-container p-gutter-lg transition-colors dark:bg-dark-surface-container"
+        :class="aiFilledFields.deadline
+            ? 'border-light-success ring-1 ring-light-success/30 dark:border-dark-success dark:ring-dark-success/30'
+            : 'border-light-outline-variant dark:border-dark-outline-variant'"
+    >
         <div class="flex flex-col gap-gutter-xs">
             <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Rentang tanggal</h2>
             <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
@@ -233,7 +282,12 @@
     </section>
 
     <!-- Prioritas -->
-    <section class="flex flex-col gap-gutter-md rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container">
+    <section
+        class="flex flex-col gap-gutter-md rounded-xl border bg-light-surface-container p-gutter-lg transition-colors dark:bg-dark-surface-container"
+        :class="aiFilledFields.quadrant
+            ? 'border-light-success ring-1 ring-light-success/30 dark:border-dark-success dark:ring-dark-success/30'
+            : 'border-light-outline-variant dark:border-dark-outline-variant'"
+    >
         <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
             <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Seberapa penting tugasnya?</h2>
             <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Pilih salah satu.</span>
@@ -295,7 +349,12 @@
 
         <div class="flex flex-col gap-gutter-md">
             <template x-for="(subtask, index) in subtasks" :key="subtask.uid">
-                <div class="flex flex-col gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+                <div
+                    class="flex flex-col gap-gutter-md rounded-lg border bg-light-surface-container-low p-gutter-md transition-colors dark:bg-dark-surface-container-low"
+                    :class="subtask.fromAi
+                        ? 'border-light-success ring-1 ring-light-success/30 dark:border-dark-success dark:ring-dark-success/30'
+                        : 'border-light-outline-variant dark:border-dark-outline-variant'"
+                >
                     <div class="flex items-start gap-gutter-sm">
                         <div class="min-w-0 flex-1">
                             <label class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Judul Subtugas</label>

@@ -143,7 +143,7 @@ class AiService
         }
 
         if (! is_array($rawTasks)) {
-            Log::warning('Groq returned an invalid planning payload.');
+            Log::warning('Gemini returned an invalid planning payload.');
 
             throw AiServiceException::unavailable();
         }
@@ -165,7 +165,7 @@ class AiService
         }
 
         if ($tasks === []) {
-            Log::warning('Groq returned no usable planning tasks.');
+            Log::warning('Gemini returned no usable planning tasks.');
 
             throw AiServiceException::couldNotUnderstand();
         }
@@ -181,39 +181,60 @@ class AiService
     }
 
     /**
-     * Send chat messages to Groq and return the assistant message.
+     * Send chat messages to Gemini and return the assistant message.
      *
      * @param  list<array{role: string, content: string}>  $messages
      */
     private function chat(array $messages, float $temperature, int $maxTokens): string
     {
-        $apiKey = $this->stringConfig('services.groq.key');
-        $model = $this->stringConfig('services.groq.model');
-        $baseUrl = $this->stringConfig('services.groq.base_url');
+        $apiKey = $this->stringConfig('services.gemini.key');
+        $model = $this->stringConfig('services.gemini.model');
+        $baseUrl = $this->stringConfig('services.gemini.base_url');
 
         if ($apiKey === '' || $model === '') {
             throw AiServiceException::notConfigured();
         }
 
         if ($baseUrl === '') {
-            $baseUrl = 'https://api.groq.com/openai/v1';
+            $baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
         }
 
-        $endpoint = rtrim($baseUrl, '/').'/chat/completions';
+        $endpoint = rtrim($baseUrl, '/').'/models/'.rawurlencode($model).':generateContent';
+
+        $generationConfig = [
+            'temperature' => $temperature,
+            'maxOutputTokens' => $maxTokens,
+        ];
+
+        $thinkingBudget = config('services.gemini.thinking_budget');
+
+        if (is_numeric($thinkingBudget) && str_contains($model, '2.5') && str_contains($model, 'flash')) {
+            $generationConfig['thinkingConfig'] = [
+                'thinkingBudget' => (int) $thinkingBudget,
+            ];
+        }
+
+        $payload = [
+            'contents' => $this->normalizeContents($messages),
+            'generationConfig' => $generationConfig,
+        ];
+
+        $systemInstruction = $this->systemInstruction($messages);
+
+        if ($systemInstruction !== '') {
+            $payload['systemInstruction'] = [
+                'parts' => [['text' => $systemInstruction]],
+            ];
+        }
 
         try {
-            $response = Http::withToken($apiKey)
+            $response = Http::withHeaders(['x-goog-api-key' => $apiKey])
                 ->acceptJson()
-                ->connectTimeout($this->intConfig('services.groq.connect_timeout', 5))
-                ->timeout($this->intConfig('services.groq.timeout', 30))
-                ->post($endpoint, [
-                    'model' => $model,
-                    'messages' => $messages,
-                    'temperature' => $temperature,
-                    'max_tokens' => $maxTokens,
-                ]);
+                ->connectTimeout($this->intConfig('services.gemini.connect_timeout', 5))
+                ->timeout($this->intConfig('services.gemini.timeout', 60))
+                ->post($endpoint, $payload);
         } catch (ConnectionException $exception) {
-            Log::warning('Groq connection failed.', [
+            Log::warning('Gemini connection failed.', [
                 'exception' => $exception->getMessage(),
             ]);
 
@@ -221,7 +242,7 @@ class AiService
         }
 
         if ($response->status() === 429) {
-            Log::warning('Groq rate limited.', [
+            Log::warning('Gemini rate limited.', [
                 'status' => $response->status(),
                 'body' => mb_substr($response->body(), 0, 500),
             ]);
@@ -230,7 +251,7 @@ class AiService
         }
 
         if ($response->failed()) {
-            Log::warning('Groq request failed.', [
+            Log::warning('Gemini request failed.', [
                 'status' => $response->status(),
                 'body' => mb_substr($response->body(), 0, 500),
             ]);
@@ -238,17 +259,112 @@ class AiService
             throw AiServiceException::unavailable();
         }
 
-        $content = data_get($response->json(), 'choices.0.message.content');
+        $content = $this->extractText($response->json());
 
-        if (! is_string($content) || trim($content) === '') {
-            Log::warning('Groq returned an empty response.', [
+        if ($content === '') {
+            Log::warning('Gemini returned an empty response.', [
                 'status' => $response->status(),
             ]);
 
             throw AiServiceException::unavailable();
         }
 
-        return trim($content);
+        return $content;
+    }
+
+    /**
+     * Convert chat messages into Gemini content turns.
+     *
+     * @param  list<array{role: string, content: string}>  $messages
+     * @return list<array{role: string, parts: list<array{text: string}>}>
+     */
+    private function normalizeContents(array $messages): array
+    {
+        $contents = [];
+
+        foreach ($messages as $message) {
+            $role = $message['role'] ?? null;
+            $content = $message['content'] ?? null;
+
+            if (! is_string($content) || trim($content) === '') {
+                continue;
+            }
+
+            $geminiRole = match ($role) {
+                'user' => 'user',
+                'assistant' => 'model',
+                default => null,
+            };
+
+            if ($geminiRole === null) {
+                continue;
+            }
+
+            $text = trim($content);
+            $lastIndex = $contents === [] ? null : array_key_last($contents);
+
+            if ($lastIndex !== null && $contents[$lastIndex]['role'] === $geminiRole) {
+                $contents[$lastIndex]['parts'][] = ['text' => $text];
+
+                continue;
+            }
+
+            $contents[] = [
+                'role' => $geminiRole,
+                'parts' => [['text' => $text]],
+            ];
+        }
+
+        while ($contents !== [] && $contents[0]['role'] === 'model') {
+            array_shift($contents);
+        }
+
+        return $contents;
+    }
+
+    /**
+     * Combine the system messages into a single Gemini system instruction.
+     *
+     * @param  list<array{role: string, content: string}>  $messages
+     */
+    private function systemInstruction(array $messages): string
+    {
+        $prompts = [];
+
+        foreach ($messages as $message) {
+            $role = $message['role'] ?? null;
+            $content = $message['content'] ?? null;
+
+            if ($role === 'system' && is_string($content) && trim($content) !== '') {
+                $prompts[] = trim($content);
+            }
+        }
+
+        return implode("\n\n", $prompts);
+    }
+
+    /**
+     * Extract the assistant text from a Gemini generateContent response.
+     */
+    private function extractText(mixed $payload): string
+    {
+        $parts = data_get($payload, 'candidates.0.content.parts');
+
+        if (! is_array($parts)) {
+            return '';
+        }
+
+        $texts = [];
+
+        foreach ($parts as $part) {
+            $text = is_array($part) ? ($part['text'] ?? null) : null;
+
+            if (is_string($text) && trim($text) !== '') {
+                $texts[] = trim($text);
+            }
+        }
+
+        return trim(implode("\n", $texts));
     }
 
     /**
@@ -576,7 +692,7 @@ class AiService
         }
 
         if (! is_array($decoded) || ! array_is_list($decoded)) {
-            Log::warning('Groq returned an invalid sorting payload.');
+            Log::warning('Gemini returned an invalid sorting payload.');
 
             throw AiServiceException::unavailable();
         }
@@ -620,7 +736,7 @@ class AiService
         }
 
         if ($order === []) {
-            Log::warning('Groq returned no usable task ids.');
+            Log::warning('Gemini returned no usable task ids.');
 
             throw AiServiceException::unavailable();
         }
@@ -658,7 +774,7 @@ class AiService
             }
         }
 
-        Log::warning('Groq returned malformed JSON.');
+        Log::warning('Gemini returned malformed JSON.');
 
         throw AiServiceException::unavailable();
     }

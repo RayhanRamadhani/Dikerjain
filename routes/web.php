@@ -40,7 +40,7 @@ Route::middleware('auth')->group(function () {
     // === A: AI ===
     Route::get('/ai', [AiController::class, 'index'])->name('ai.index');
 
-    Route::middleware('throttle:20,1')->group(function () {
+    Route::middleware('throttle:ai-prompt')->group(function () {
         Route::post('/ai/plan', [AiController::class, 'plan'])->name('ai.plan');
     });
 

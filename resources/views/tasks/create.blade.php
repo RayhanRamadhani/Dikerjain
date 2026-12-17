@@ -29,7 +29,7 @@
                 ])
             </div>
 
-            <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto xl:col-span-4">
+            <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:h-[calc(100vh-6rem)] xl:col-span-4">
                 @include('tasks._ai-assistant', [
                     'aiMessages' => $aiMessages,
                     'aiPlan' => $aiPlan,
