@@ -2,11 +2,13 @@
 
 @php
 $classes = ($active ?? false)
-            ? 'flex items-center gap-3 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300'
-            : 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100';
+    ? 'flex items-center justify-between rounded-full bg-light-primary-container px-gutter-md py-3 font-label text-light-primary transition-colors duration-state-change dark:bg-dark-surface-container-high dark:text-dark-primary'
+    : 'flex items-center justify-between rounded-full px-gutter-md py-3 font-label text-light-on-surface-variant transition-colors duration-state-change hover:bg-light-surface-container-low hover:text-light-on-surface dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-high dark:hover:text-dark-on-surface';
 @endphp
 
 <a {{ $attributes->merge(['class' => $classes]) }}>
-    {{ $icon ?? '' }}
-    <span>{{ $slot }}</span>
+    <span class="flex items-center gap-gutter-sm">
+        {{ $icon ?? '' }}
+        <span class="font-label text-label-lg">{{ $slot }}</span>
+    </span>
 </a>

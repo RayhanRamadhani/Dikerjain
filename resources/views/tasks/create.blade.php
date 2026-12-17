@@ -1,48 +1,40 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-100">
-                {{ __('Tugas Baru') }}
-            </h2>
-            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+    <div class="mx-auto flex max-w-7xl flex-col gap-gutter-xl px-gutter-md py-gutter-xl sm:px-gutter-lg lg:px-gutter-xl">
+        <header class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Tugas Baru</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Isi detail tugas atau minta Asisten AI menyusunnya untukmu.
             </p>
-        </div>
-    </x-slot>
+        </header>
 
-    <div class="py-8">
-        <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-            <div class="flex flex-col gap-4">
-                @if (session('status'))
-                    <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                        {{ session('status') }}
-                    </div>
-                @endif
-
-                @if (session('error'))
-                    <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-                        {{ session('error') }}
-                    </div>
-                @endif
-
-                <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
-                    <div class="min-w-0">
-                        @include('tasks._form', [
-                            'task' => null,
-                            'formAction' => route('tasks.store'),
-                            'formMethod' => 'POST',
-                            'submitLabel' => 'Simpan Tugas',
-                        ])
-                    </div>
-
-                    <aside class="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-                        @include('tasks._ai-assistant', [
-                            'aiMessages' => $aiMessages,
-                            'aiPlan' => $aiPlan,
-                        ])
-                    </aside>
-                </div>
+        @if (session('status'))
+            <div class="rounded-lg border border-light-success/30 bg-light-success-container px-gutter-md py-3 font-body text-body-sm text-light-on-success-container dark:border-dark-success/30 dark:bg-dark-success-container dark:text-dark-on-success-container">
+                {{ session('status') }}
             </div>
+        @endif
+
+        @if (session('error'))
+            <div class="rounded-lg border border-light-warning/30 bg-light-warning-container px-gutter-md py-3 font-body text-body-sm text-light-on-warning-container dark:border-dark-warning/30 dark:bg-dark-warning-container dark:text-dark-on-warning-container">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        <div class="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
+            <div class="min-w-0 lg:col-span-7 xl:col-span-8">
+                @include('tasks._form', [
+                    'task' => null,
+                    'formAction' => route('tasks.store'),
+                    'formMethod' => 'POST',
+                    'submitLabel' => 'Simpan Tugas',
+                ])
+            </div>
+
+            <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto xl:col-span-4">
+                @include('tasks._ai-assistant', [
+                    'aiMessages' => $aiMessages,
+                    'aiPlan' => $aiPlan,
+                ])
+            </aside>
         </div>
     </div>
 </x-app-layout>

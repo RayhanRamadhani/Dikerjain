@@ -1,21 +1,78 @@
-<button
-    type="button"
-    x-data
-    x-on:click="
-        const isDark = document.documentElement.classList.toggle('dark');
-        localStorage.setItem('theme', isDark ? 'dark' : 'light');
-    "
-    aria-label="Ganti tema"
-    title="Ganti tema"
-    {{ $attributes->merge(['class' => 'inline-flex items-center justify-center rounded-md p-2 text-gray-500 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200 dark:focus:ring-offset-gray-900']) }}
->
-    <!-- Moon (tampil saat tema terang) -->
-    <svg class="h-5 w-5 dark:hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
-    </svg>
+@props(['variant' => 'segmented'])
 
-    <!-- Sun (tampil saat tema gelap) -->
-    <svg class="hidden h-5 w-5 dark:block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
-    </svg>
-</button>
+@if ($variant === 'icon')
+    <button
+        type="button"
+        x-data="{
+            dark: document.documentElement.classList.contains('dark'),
+            toggle() {
+                this.dark = !this.dark;
+                document.documentElement.classList.toggle('dark', this.dark);
+                try {
+                    localStorage.setItem('theme', this.dark ? 'dark' : 'light');
+                    localStorage.setItem('dikerjain_theme', this.dark ? 'dark' : 'light');
+                } catch (e) {}
+            },
+        }"
+        x-on:click="toggle()"
+        aria-label="Ganti tema tampilan"
+        {{ $attributes->merge(['class' => 'inline-flex h-10 w-10 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant transition-colors duration-state-change hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant dark:hover:text-dark-on-surface dark:focus-visible:ring-dark-primary']) }}
+    >
+        <span class="material-symbols-outlined text-title-md" x-text="dark ? 'dark_mode' : 'light_mode'" aria-hidden="true">light_mode</span>
+    </button>
+@elseif ($variant === 'pill')
+    <button
+        type="button"
+        x-data="{
+            dark: document.documentElement.classList.contains('dark'),
+            toggle() {
+                this.dark = !this.dark;
+                document.documentElement.classList.toggle('dark', this.dark);
+                try {
+                    localStorage.setItem('theme', this.dark ? 'dark' : 'light');
+                    localStorage.setItem('dikerjain_theme', this.dark ? 'dark' : 'light');
+                } catch (e) {}
+            },
+        }"
+        x-on:click="toggle()"
+        aria-label="Ganti tema tampilan"
+        {{ $attributes->merge(['class' => 'inline-flex items-center gap-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container px-gutter-md py-2 font-label text-label-md text-light-on-surface-variant transition-colors duration-state-change hover:bg-light-surface-container-low hover:text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-high dark:hover:text-dark-on-surface']) }}
+    >
+        <span class="material-symbols-outlined text-title-md" x-text="dark ? 'dark_mode' : 'light_mode'" aria-hidden="true">light_mode</span>
+        <span x-text="dark ? 'Mode Gelap' : 'Mode Terang'">Mode Terang</span>
+    </button>
+@else
+    <div
+        x-data="{
+            dark: document.documentElement.classList.contains('dark'),
+            setTheme(mode) {
+                this.dark = mode === 'dark';
+                document.documentElement.classList.toggle('dark', this.dark);
+                try {
+                    localStorage.setItem('theme', this.dark ? 'dark' : 'light');
+                    localStorage.setItem('dikerjain_theme', this.dark ? 'dark' : 'light');
+                } catch (e) {}
+            },
+        }"
+        class="inline-flex items-center rounded-full border border-light-outline-variant bg-light-surface-container-low p-1 dark:border-dark-outline-variant dark:bg-dark-surface-container"
+    >
+        <button
+            type="button"
+            x-on:click="setTheme('light')"
+            :class="! dark ? 'bg-light-primary-container text-light-primary' : 'text-light-on-surface-variant dark:text-dark-on-surface-variant'"
+            aria-label="Aktifkan mode terang"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-state-change hover:text-light-on-surface dark:hover:text-dark-on-surface"
+        >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">light_mode</span>
+        </button>
+        <button
+            type="button"
+            x-on:click="setTheme('dark')"
+            :class="dark ? 'bg-dark-surface-container-high text-dark-primary' : 'text-light-on-surface-variant'"
+            aria-label="Aktifkan mode gelap"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-state-change hover:text-light-on-surface dark:hover:text-dark-on-surface"
+        >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+        </button>
+    </div>
+@endif

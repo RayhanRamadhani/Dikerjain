@@ -60,12 +60,12 @@ $maxWidth = [
         x-transition:leave-start="opacity-100"
         x-transition:leave-end="opacity-0"
     >
-        <div class="absolute inset-0 bg-gray-500/75 dark:bg-gray-950/80"></div>
+        <div class="absolute inset-0 bg-light-surface-dim/70 backdrop-blur-sm dark:bg-dark-surface-dim/80"></div>
     </div>
 
     <div
         x-show="show"
-        class="mb-6 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl transform transition-all sm:w-full {{ $maxWidth }} sm:mx-auto dark:border-white/10 dark:bg-gray-900"
+        class="mb-6 transform overflow-hidden rounded-2xl border border-light-outline-variant bg-light-surface-container shadow-xl transition-all dark:border-dark-outline-variant dark:bg-dark-surface-container sm:mx-auto sm:w-full {{ $maxWidth }}"
         x-transition:enter="ease-out duration-300"
         x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
         x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"

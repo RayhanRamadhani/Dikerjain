@@ -8,53 +8,56 @@
         <title>{{ config('app.name', 'Dikerjain') }}</title>
 
         <script>
-            if (localStorage.getItem('theme') === 'light') {
-                document.documentElement.classList.remove('dark');
-            }
+            (function () {
+                try {
+                    const saved = localStorage.getItem('theme') || localStorage.getItem('dikerjain_theme');
+                    if (saved === 'light') {
+                        document.documentElement.classList.remove('dark');
+                    }
+                } catch (e) {}
+            })();
         </script>
 
         <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-screen bg-gray-100 font-sans text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100">
+    <body class="min-h-screen bg-light-background font-body text-light-on-background antialiased selection:bg-light-primary-container selection:text-light-on-primary-container dark:bg-dark-background dark:text-dark-on-background">
         <div
             x-data="{ sidebarOpen: window.innerWidth >= 1024 }"
             @keydown.escape.window="sidebarOpen = false"
-            class="min-h-screen"
+            class="flex min-h-screen flex-col"
         >
             @include('layouts.navigation')
-            @include('layouts.sidebar')
 
-            <!-- Backdrop (mobile) -->
-            <div
-                x-show="sidebarOpen"
-                x-transition.opacity
-                @click="sidebarOpen = false"
-                class="fixed inset-0 z-20 bg-gray-900/50 backdrop-blur-sm lg:hidden"
-                x-cloak
-            ></div>
+            <div class="relative flex flex-1">
+                <!-- Mobile backdrop -->
+                <div
+                    x-show="sidebarOpen"
+                    x-transition.opacity
+                    @click="sidebarOpen = false"
+                    class="fixed inset-0 z-20 bg-light-surface-dim/60 backdrop-blur-sm dark:bg-dark-surface-dim/70 lg:hidden"
+                    x-cloak
+                ></div>
 
-            <div
-                :class="sidebarOpen ? 'lg:pl-64' : 'lg:pl-0'"
-                class="flex min-h-screen flex-col pt-16 transition-[padding] duration-200 ease-in-out"
-            >
-                <!-- Page Heading -->
-                @isset($header)
-                    <header class="border-b border-gray-200 bg-white dark:border-white/10 dark:bg-gray-900/50">
-                        <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+                @include('layouts.sidebar')
+
+                <div class="min-w-0 flex-1">
+                    @isset($header)
+                        <div class="mx-auto max-w-7xl px-gutter-md pt-gutter-xl sm:px-gutter-lg lg:px-gutter-xl">
                             {{ $header }}
                         </div>
-                    </header>
-                @endisset
+                    @endisset
 
-                <!-- Page Content -->
-                <main class="flex-1">
-                    {{ $slot }}
-                </main>
+                    <main class="min-w-0 flex-1">
+                        {{ $slot }}
+                    </main>
+                </div>
             </div>
         </div>
     </body>

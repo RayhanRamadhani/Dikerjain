@@ -47,12 +47,10 @@ class ConditionController extends Controller
             );
 
             $recommendedMinutes = $evaluated['recommended_minutes'];
-            $latestLog->score = $evaluated['score'];
-            $latestLog->label = $evaluated['label'];
             $latestLog->workload = $workload;
 
             $latestAdvice = FuzzyMamdani::contextualAdvice(
-                score: $evaluated['score'],
+                score: (float) $latestLog->score,
                 availableQuadrants: $activeQuadrants,
                 recommendedMinutes: $recommendedMinutes,
             );
