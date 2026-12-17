@@ -198,7 +198,7 @@
         </div>
     @else
         <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            <a href="{{ route('condition.index') }}" class="font-medium text-light-primary hover:underline dark:text-dark-primary">
+            <a href="{{ route('dashboard') }}" class="font-medium text-light-primary hover:underline dark:text-dark-primary">
                 {{ __('Cek kondisi kamu') }}
             </a>
             {{ __('untuk dapat saran durasi sesi kerja.') }}

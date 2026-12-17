@@ -5,8 +5,8 @@
             <!-- Chat Header -->
             <header class="flex shrink-0 items-center justify-between gap-gutter-md border-b border-light-outline-variant px-gutter-md py-gutter-md dark:border-dark-outline-variant sm:px-gutter-lg lg:px-gutter-xl">
                 <div class="flex min-w-0 items-center gap-gutter-md">
-                    <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-secondary-container dark:bg-dark-secondary-container">
-                        <x-mascot name="biawak_helmet" class="h-10 w-10 object-contain" width="458" height="480" />
+                    <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-secondary-container/80 p-0.5 ring-1 ring-light-secondary/30 dark:bg-dark-secondary-container/60 dark:ring-dark-secondary/30">
+                        <x-mascot name="biawak_helmet_portrait" class="h-9 w-9 object-contain" width="458" height="480" />
                     </span>
                     <div class="flex min-w-0 flex-col">
                         <h1 class="truncate font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
@@ -112,8 +112,8 @@
                                 </div>
                             @else
                                 <div class="flex items-start justify-start gap-gutter-md">
-                                    <span class="mt-5 inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-secondary-container dark:bg-dark-secondary-container">
-                                        <x-mascot name="biawak_helmet" class="h-9 w-9 object-contain" width="458" height="480" />
+                                    <span class="mt-5 inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-secondary-container/80 p-0.5 ring-1 ring-light-secondary/30 dark:bg-dark-secondary-container/60 dark:ring-dark-secondary/30">
+                                        <x-mascot name="biawak_helmet_portrait" class="h-8 w-8 object-contain" width="458" height="480" />
                                     </span>
 
                                     <div class="flex min-w-0 max-w-[88%] flex-col items-start gap-1.5 sm:max-w-[80%]">

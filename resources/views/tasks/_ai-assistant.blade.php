@@ -33,8 +33,8 @@
 <div class="flex h-full flex-col overflow-hidden rounded-xl border border-light-outline-variant bg-light-surface-container dark:border-dark-outline-variant dark:bg-dark-surface-container">
     <header class="flex shrink-0 items-start justify-between gap-gutter-sm border-b border-light-outline-variant p-gutter-lg dark:border-dark-outline-variant">
         <div class="flex min-w-0 items-center gap-gutter-sm">
-            <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-secondary-container/80 p-0.5 ring-1 ring-light-secondary/30 dark:bg-dark-secondary-container/60 dark:ring-dark-secondary/30">
+                <x-mascot name="biawak_helmet_portrait" class="h-8 w-8 object-contain" />
             </span>
             <div class="flex min-w-0 flex-col">
                 <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">{{ __('Asisten AI') }}</h2>

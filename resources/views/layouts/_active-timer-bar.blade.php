@@ -200,8 +200,8 @@
             aria-live="polite"
         >
             <div class="flex items-start gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-light-success-container text-light-success dark:bg-dark-success-container dark:text-dark-success">
-                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">celebration</span>
+                <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-light-success-container p-0.5 ring-1 ring-light-success/30 dark:bg-dark-success-container dark:ring-dark-success/30">
+                    <x-mascot name="biawak_helmet_portrait" class="h-10 w-10 object-contain" />
                 </div>
 
                 <div class="min-w-0 flex-1">
