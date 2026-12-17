@@ -4,32 +4,32 @@
     $styles = match ($quadrant) {
         'Q1' => [
             'label' => 'Penting + mendesak',
-            'classes' => 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+            'classes' => 'bg-light-warning-container/60 text-light-on-warning-container dark:bg-dark-warning-container/60 dark:text-dark-on-warning-container',
         ],
         'Q2' => [
             'label' => 'Penting + tidak mendesak',
-            'classes' => 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
+            'classes' => 'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container',
         ],
         'Q3' => [
             'label' => 'Tidak penting + mendesak',
-            'classes' => 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+            'classes' => 'bg-light-info-container text-light-on-info-container dark:bg-dark-info-container dark:text-dark-on-info-container',
         ],
         default => [
             'label' => 'Tidak penting + tidak mendesak',
-            'classes' => 'bg-slate-100 text-slate-600 dark:bg-slate-700/50 dark:text-slate-300',
+            'classes' => 'bg-light-surface-container-high text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant',
         ],
     };
 @endphp
 
 <span
     {{ $attributes->merge([
-        'class' => 'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold '.$styles['classes'],
+        'class' => 'inline-flex items-center rounded-full px-2.5 py-1 font-label text-label-sm '.$styles['classes'],
         'title' => $styles['label'],
     ]) }}
 >
     {{ $quadrant }}
 
     @if ($withLabel)
-        <span class="ml-1 font-medium opacity-80">· {{ $styles['label'] }}</span>
+        <span class="ml-1 font-normal opacity-80">· {{ $styles['label'] }}</span>
     @endif
 </span>

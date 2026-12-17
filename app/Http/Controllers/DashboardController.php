@@ -37,6 +37,50 @@ class DashboardController extends Controller
             ->where('started_at', '>=', $weekStart)
             ->sum('duration_seconds');
 
+        $previousWeekSeconds = (int) $user->timeLogs()
+            ->where('started_at', '>=', $weekStart->copy()->subWeek())
+            ->where('started_at', '<', $weekStart)
+            ->sum('duration_seconds');
+
+        $weeklyChangePct = $previousWeekSeconds > 0
+            ? (int) round((($weeklySeconds - $previousWeekSeconds) / $previousWeekSeconds) * 100)
+            : null;
+
+        $timeLogsThisWeek = $user->timeLogs()
+            ->where('started_at', '>=', $weekStart)
+            ->where('started_at', '<=', $weekEnd)
+            ->get(['started_at', 'duration_seconds']);
+
+        $secondsByDay = $timeLogsThisWeek
+            ->groupBy(fn ($log): string => $log->started_at->toDateString())
+            ->map(fn (Collection $logs): int => (int) $logs->sum('duration_seconds'));
+
+        $dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        $dailyFocus = [];
+        $maxDailySeconds = 1;
+
+        for ($i = 0; $i < 7; $i++) {
+            $day = $weekStart->copy()->addDays($i);
+            $seconds = (int) ($secondsByDay[$day->toDateString()] ?? 0);
+            $maxDailySeconds = max($maxDailySeconds, $seconds);
+
+            $dailyFocus[] = [
+                'label' => $dayNames[(int) $day->format('w')],
+                'date_label' => $day->format('j'),
+                'seconds' => $seconds,
+                'formatted' => $this->formatDuration($seconds),
+                'is_today' => $day->isToday(),
+            ];
+        }
+
+        $dailyFocus = array_map(function (array $day) use ($maxDailySeconds): array {
+            $day['height_pct'] = $day['seconds'] > 0
+                ? max(8, (int) round(($day['seconds'] / $maxDailySeconds) * 100))
+                : 0;
+
+            return $day;
+        }, $dailyFocus);
+
         $topTasks = $user->tasks()
             ->where('status', '!=', 'done')
             ->withCount([
@@ -87,14 +131,16 @@ class DashboardController extends Controller
                 workload: $workload,
             );
 
+            $score = (float) $latestCondition->score;
+
             $conditionSummary = [
                 'energy' => (int) $latestCondition->energy,
                 'stress' => (int) $latestCondition->stress,
-                'score' => $evaluated['score'],
-                'label' => $evaluated['label'],
+                'score' => $score,
+                'label' => $latestCondition->label,
                 'recommended_minutes' => $evaluated['recommended_minutes'],
                 'advice' => FuzzyMamdani::contextualAdvice(
-                    score: $evaluated['score'],
+                    score: $score,
                     availableQuadrants: $activeQuadrants,
                     recommendedMinutes: $evaluated['recommended_minutes'],
                 ),
@@ -115,7 +161,9 @@ class DashboardController extends Controller
                 'active' => $activeTasksCount,
                 'overdue' => $overdueTasksCount,
                 'weekly_work_formatted' => $this->formatDuration($weeklySeconds),
+                'weekly_change_pct' => $weeklyChangePct,
             ],
+            'dailyFocus' => $dailyFocus,
             'topTasks' => $topTasks,
             'gantt' => $gantt,
             'workload' => $workload,
@@ -191,10 +239,10 @@ class DashboardController extends Controller
         }
 
         $barColors = [
-            'Q1' => 'bg-rose-500 hover:bg-rose-600 dark:bg-rose-500/90 dark:hover:bg-rose-400',
-            'Q2' => 'bg-indigo-500 hover:bg-indigo-600 dark:bg-indigo-500/90 dark:hover:bg-indigo-400',
-            'Q3' => 'bg-amber-500 hover:bg-amber-600 dark:bg-amber-500/90 dark:hover:bg-amber-400',
-            'Q4' => 'bg-slate-400 hover:bg-slate-500 dark:bg-slate-500 dark:hover:bg-slate-400',
+            'Q1' => 'bg-light-warning text-light-on-warning hover:opacity-90 dark:bg-dark-warning dark:text-dark-on-warning',
+            'Q2' => 'bg-light-secondary text-light-on-secondary hover:opacity-90 dark:bg-dark-secondary dark:text-dark-on-secondary',
+            'Q3' => 'bg-light-info text-light-on-info hover:opacity-90 dark:bg-dark-info dark:text-dark-on-info',
+            'Q4' => 'bg-light-surface-container-highest text-light-on-surface hover:opacity-90 dark:bg-dark-surface-container-highest dark:text-dark-on-surface',
         ];
 
         $rows = [];

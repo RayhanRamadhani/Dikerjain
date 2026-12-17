@@ -1,246 +1,256 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-100">
+    <div class="mx-auto flex max-w-5xl flex-col gap-gutter-xl px-gutter-md py-gutter-xl sm:px-gutter-lg lg:px-gutter-xl">
+        <header class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
                 {{ __('Kondisi Kamu') }}
-            </h2>
-            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                Cek kesiapan kerja berdasarkan energi, stres, dan beban tugas aktifmu menggunakan Fuzzy Logic Mamdani.
+            </h1>
+            <p class="max-w-prose font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {{ __('Cek kesiapan kerja berdasarkan energi, stres, dan beban tugas aktifmu menggunakan Fuzzy Logic Mamdani.') }}
             </p>
-        </div>
-    </x-slot>
+        </header>
 
-    <div class="py-8">
-        <div class="mx-auto max-w-5xl space-y-6 sm:px-6 lg:px-8">
-            @if (session('status'))
-                <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
-                    {{ session('status') }}
-                </div>
-            @endif
+        @if (session('status'))
+            <div class="rounded-lg border border-light-success/30 bg-light-success-container px-gutter-md py-3 font-body text-body-sm text-light-on-success-container dark:border-dark-success/30 dark:bg-dark-success-container dark:text-dark-on-success-container">
+                {{ session('status') }}
+            </div>
+        @endif
 
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <!-- Form Input Kondisi -->
-                <div class="overflow-hidden border border-gray-200 bg-white shadow-sm sm:rounded-lg dark:border-white/10 dark:bg-gray-900">
-                    <div class="p-6">
-                        <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                            Cek Kondisi Sekarang
-                        </h3>
-                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                            Geser skala 1–10 sesuai kondisi yang kamu rasakan saat ini.
+        <div class="grid grid-cols-1 items-stretch gap-gutter-lg lg:grid-cols-2">
+            <!-- Left: Cek Kondisi Sekarang -->
+            <article class="flex h-full flex-col justify-between gap-gutter-lg rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container lg:p-gutter-xl">
+                <div class="flex flex-col gap-gutter-lg">
+                    <header class="flex flex-col gap-gutter-xs">
+                        <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                            {{ __('Cek Kondisi Sekarang') }}
+                        </h2>
+                        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {{ __('Geser skala 1–10 sesuai kondisi yang kamu rasakan saat ini.') }}
                         </p>
+                    </header>
 
-                        <!-- Beban Tugas Otomatis -->
-                        <div class="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-gray-800/60">
+                    <!-- Beban Tugas Otomatis -->
+                    <div class="flex flex-col gap-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+                        <div class="flex items-center justify-between gap-gutter-sm">
+                            <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                                {{ __('Beban Tugas Saat Ini (otomatis)') }}
+                            </span>
+                            <span class="font-mono text-mono-md tabular-nums text-light-primary dark:text-dark-primary">
+                                {{ number_format($workload, 1) }} / 10
+                            </span>
+                        </div>
+                        <div class="h-2 w-full overflow-hidden rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high">
+                            <div class="h-full rounded-full bg-light-primary transition-all dark:bg-dark-primary" style="width: {{ min(100, ($workload / 10) * 100) }}%"></div>
+                        </div>
+                        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {{ __('Dihitung otomatis dari kuadran & deadline tugas aktif milikmu.') }}
+                        </p>
+                    </div>
+
+                    <form
+                        method="POST"
+                        action="{{ route('condition.store') }}"
+                        class="flex flex-col gap-gutter-lg"
+                        x-data="{
+                            energy: {{ (int) old('energy', $latestLog?->energy ?? 5) }},
+                            stress: {{ (int) old('stress', $latestLog?->stress ?? 5) }},
+                        }"
+                    >
+                        @csrf
+
+                        <div class="flex flex-col gap-gutter-sm">
                             <div class="flex items-center justify-between">
-                                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    Beban Tugas Saat Ini (otomatis)
-                                </span>
-                                <span class="text-lg font-bold text-indigo-600 dark:text-indigo-400">
-                                    {{ number_format($workload, 1) }} <span class="text-xs font-normal text-gray-500 dark:text-gray-400">/ 10</span>
-                                </span>
+                                <label for="energy" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('Energi (1–10)') }}</label>
+                                <span class="font-mono text-mono-md tabular-nums text-light-success dark:text-dark-success" x-text="energy"></span>
                             </div>
-                            <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-                                <div
-                                    class="h-full rounded-full bg-indigo-500 transition-all"
-                                    style="width: {{ min(100, ($workload / 10) * 100) }}%"
-                                ></div>
+                            <input
+                                id="energy"
+                                name="energy"
+                                type="range"
+                                min="1"
+                                max="10"
+                                step="1"
+                                x-model.number="energy"
+                                class="h-2 w-full cursor-pointer accent-light-success dark:accent-dark-success"
+                            >
+                            <div class="flex justify-between font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                <span>1 ({{ __('Lelah') }})</span>
+                                <span>5 ({{ __('Cukup') }})</span>
+                                <span>10 ({{ __('Segar') }})</span>
                             </div>
-                            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                                Dihitung otomatis dari kuadran & deadline tugas aktif milikmu.
-                            </p>
+                            <x-input-error :messages="$errors->get('energy')" />
                         </div>
 
-                        <form
-                            method="POST"
-                            action="{{ route('condition.store') }}"
-                            class="mt-6 space-y-6"
-                            x-data="{
-                                energy: {{ (int) old('energy', $latestLog?->energy ?? 5) }},
-                                stress: {{ (int) old('stress', $latestLog?->stress ?? 5) }},
-                            }"
-                        >
-                            @csrf
-
-                            <div>
-                                <div class="flex items-center justify-between">
-                                    <x-input-label for="energy" :value="__('Energi (1–10)')" />
-                                    <span class="text-sm font-semibold text-gray-900 dark:text-gray-100" x-text="energy"></span>
-                                </div>
-                                <input
-                                    id="energy"
-                                    name="energy"
-                                    type="range"
-                                    min="1"
-                                    max="10"
-                                    step="1"
-                                    x-model.number="energy"
-                                    class="mt-2 h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-emerald-500 dark:bg-gray-700"
-                                />
-                                <div class="mt-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                                    <span>1 (Lelah)</span>
-                                    <span>5 (Cukup)</span>
-                                    <span>10 (Segar)</span>
-                                </div>
-                                <x-input-error :messages="$errors->get('energy')" class="mt-2" />
+                        <div class="flex flex-col gap-gutter-sm">
+                            <div class="flex items-center justify-between">
+                                <label for="stress" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">{{ __('Stres (1–10)') }}</label>
+                                <span class="font-mono text-mono-md tabular-nums text-light-error dark:text-dark-error" x-text="stress"></span>
                             </div>
-
-                            <div>
-                                <div class="flex items-center justify-between">
-                                    <x-input-label for="stress" :value="__('Stres (1–10)')" />
-                                    <span class="text-sm font-semibold text-gray-900 dark:text-gray-100" x-text="stress"></span>
-                                </div>
-                                <input
-                                    id="stress"
-                                    name="stress"
-                                    type="range"
-                                    min="1"
-                                    max="10"
-                                    step="1"
-                                    x-model.number="stress"
-                                    class="mt-2 h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-rose-500 dark:bg-gray-700"
-                                />
-                                <div class="mt-1 flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                                    <span>1 (Tenang)</span>
-                                    <span>5 (Sedang)</span>
-                                    <span>10 (Tinggi)</span>
-                                </div>
-                                <x-input-error :messages="$errors->get('stress')" class="mt-2" />
+                            <input
+                                id="stress"
+                                name="stress"
+                                type="range"
+                                min="1"
+                                max="10"
+                                step="1"
+                                x-model.number="stress"
+                                class="h-2 w-full cursor-pointer accent-light-error dark:accent-dark-error"
+                            >
+                            <div class="flex justify-between font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                <span>1 ({{ __('Tenang') }})</span>
+                                <span>5 ({{ __('Sedang') }})</span>
+                                <span>10 ({{ __('Tinggi') }})</span>
                             </div>
+                            <x-input-error :messages="$errors->get('stress')" />
+                        </div>
 
-                            <div class="pt-2">
-                                <x-primary-button class="w-full justify-center">
-                                    {{ __('Hitung & Simpan Kondisi') }}
-                                </x-primary-button>
-                            </div>
-                        </form>
-                    </div>
+                        <x-primary-button class="w-full">
+                            {{ __('Hitung & Simpan Kondisi') }}
+                        </x-primary-button>
+                    </form>
                 </div>
+            </article>
 
-                <!-- Hasil Terakhir -->
-                <div class="overflow-hidden border border-gray-200 bg-white shadow-sm sm:rounded-lg dark:border-white/10 dark:bg-gray-900">
-                    <div class="p-6">
-                        <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                            Hasil Kesiapan Kerja
-                        </h3>
+            <!-- Right: Hasil Kesiapan Kerja -->
+            <article class="flex h-full flex-col justify-between gap-gutter-lg rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container lg:p-gutter-xl">
+                @if ($latestLog)
+                    @php
+                        $score = (float) $latestLog->score;
+                        $badgeClasses = match (true) {
+                            $score < 40 => 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container',
+                            $score < 70 => 'bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container',
+                            default => 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container',
+                        };
+                    @endphp
 
-                        @if ($latestLog)
-                            @php
-                                $score = (float) $latestLog->score;
-                                $badgeClasses = match (true) {
-                                    $score < 40 => 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
-                                    $score < 70 => 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-                                    default => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
-                                };
-                            @endphp
+                    <div class="flex flex-col gap-gutter-lg">
+                        <header class="flex items-center justify-between gap-gutter-sm">
+                            <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                                {{ __('Hasil Kesiapan Kerja') }}
+                            </h2>
+                            <span class="inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1 font-label text-label-md {{ $badgeClasses }}">
+                                {{ $latestLog->label }}
+                            </span>
+                        </header>
 
-                            <div class="mt-6 text-center">
-                                <p class="text-5xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
-                                    {{ number_format($score, 2) }}
-                                </p>
-                                <p class="mt-1 text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                    Skor Kesiapan (0–100)
-                                </p>
-                                <span class="mt-3 inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold {{ $badgeClasses }}">
-                                    {{ $latestLog->label }}
+                        <div class="flex flex-col gap-gutter-xs">
+                            <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                {{ __('Skor Kesiapan (0–100)') }}
+                            </span>
+                            <span class="font-display text-display-lg tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                                {{ number_format($score, 2) }}
+                            </span>
+                        </div>
+
+                        @if ($recommendedMinutes !== null)
+                            <div class="flex items-center justify-between gap-gutter-sm rounded-md border border-light-primary/20 bg-light-primary-container/50 p-gutter-md dark:border-dark-primary/20 dark:bg-dark-surface-container-high">
+                                <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                                    {{ __('Rekomendasi Durasi Kerja') }}
+                                </span>
+                                <span class="font-title text-title-lg tabular-nums text-light-primary dark:text-dark-primary">
+                                    {{ $recommendedMinutes }} {{ __('menit') }}
                                 </span>
                             </div>
+                        @endif
 
-                            @if ($recommendedMinutes !== null)
-                                <div class="mt-5 flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 dark:border-indigo-500/30 dark:bg-indigo-500/10">
-                                    <span class="text-sm font-medium text-indigo-800 dark:text-indigo-200">
-                                        Rekomendasi Durasi Kerja
-                                    </span>
-                                    <span class="text-lg font-bold text-indigo-700 dark:text-indigo-300">
-                                        {{ $recommendedMinutes }} menit
-                                    </span>
-                                </div>
-                            @endif
-
-                            @if ($latestAdvice)
-                                <div class="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-gray-800/60">
-                                    <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                        Saran
-                                    </p>
-                                    <p class="mt-1 text-sm text-gray-800 dark:text-gray-200">
-                                        {{ $latestAdvice }}
-                                    </p>
-                                </div>
-                            @endif
-
-                            <dl class="mt-6 grid grid-cols-3 gap-3 text-center">
-                                <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
-                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Energi</dt>
-                                    <dd class="mt-1 text-base font-semibold text-gray-900 dark:text-gray-100">{{ $latestLog->energy }}/10</dd>
-                                </div>
-                                <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
-                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Stres</dt>
-                                    <dd class="mt-1 text-base font-semibold text-gray-900 dark:text-gray-100">{{ $latestLog->stress }}/10</dd>
-                                </div>
-                                <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
-                                    <dt class="text-xs text-gray-500 dark:text-gray-400">Beban</dt>
-                                    <dd class="mt-1 text-base font-semibold text-gray-900 dark:text-gray-100">{{ number_format((float) $latestLog->workload, 1) }}/10</dd>
-                                </div>
-                            </dl>
-
-                            @if ($latestLog->created_at)
-                                <p class="mt-4 text-center text-xs text-gray-500 dark:text-gray-400">
-                                    Terakhir dicek {{ $latestLog->created_at->diffForHumans() }}
-                                </p>
-                            @endif
-                        @else
-                            <div class="mt-10 text-center">
-                                <p class="text-sm text-gray-600 dark:text-gray-400">
-                                    Belum ada catatan kondisi. Isi form di samping untuk melihat skor kesiapan kerja kamu.
+                        @if ($latestAdvice)
+                            <div class="flex flex-col gap-gutter-xs rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+                                <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                    {{ __('Saran') }}
+                                </span>
+                                <p class="text-pretty font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                    {{ $latestAdvice }}
                                 </p>
                             </div>
                         @endif
                     </div>
-                </div>
-            </div>
 
-            <!-- Riwayat Cek Kondisi -->
-            <div class="overflow-hidden border border-gray-200 bg-white shadow-sm sm:rounded-lg dark:border-white/10 dark:bg-gray-900">
-                <div class="p-6">
-                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                        Riwayat Terakhir
-                    </h3>
+                    <div class="flex flex-col gap-gutter-md border-t border-light-outline-variant pt-gutter-md dark:border-dark-outline-variant">
+                        <dl class="grid grid-cols-3 gap-gutter-sm text-center">
+                            <div class="flex flex-col rounded-md bg-light-surface-container-low p-gutter-sm dark:bg-dark-surface-container-low">
+                                <dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ __('Energi') }}</dt>
+                                <dd class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ $latestLog->energy }}/10</dd>
+                            </div>
+                            <div class="flex flex-col rounded-md bg-light-surface-container-low p-gutter-sm dark:bg-dark-surface-container-low">
+                                <dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ __('Stres') }}</dt>
+                                <dd class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ $latestLog->stress }}/10</dd>
+                            </div>
+                            <div class="flex flex-col rounded-md bg-light-surface-container-low p-gutter-sm dark:bg-dark-surface-container-low">
+                                <dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ __('Beban') }}</dt>
+                                <dd class="font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ number_format((float) $latestLog->workload, 1) }}/10</dd>
+                            </div>
+                        </dl>
 
-                    @if ($history->isNotEmpty())
-                        <div class="mt-4 overflow-x-auto">
-                            <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-white/10">
-                                <thead>
-                                    <tr class="text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                        <th class="py-2 pe-4">Waktu</th>
-                                        <th class="py-2 px-4">Energi</th>
-                                        <th class="py-2 px-4">Stres</th>
-                                        <th class="py-2 px-4">Beban</th>
-                                        <th class="py-2 px-4">Skor</th>
-                                        <th class="py-2 ps-4">Label</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-200 dark:divide-white/10">
-                                    @foreach ($history as $log)
-                                        <tr class="text-gray-800 dark:text-gray-200">
-                                            <td class="whitespace-nowrap py-3 pe-4 text-gray-600 dark:text-gray-400">
-                                                {{ $log->created_at?->format('d M Y, H:i') }}
-                                            </td>
-                                            <td class="py-3 px-4">{{ $log->energy }}/10</td>
-                                            <td class="py-3 px-4">{{ $log->stress }}/10</td>
-                                            <td class="py-3 px-4">{{ number_format((float) $log->workload, 1) }}/10</td>
-                                            <td class="py-3 px-4 font-semibold">{{ number_format((float) $log->score, 2) }}</td>
-                                            <td class="py-3 ps-4">{{ $log->label }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @else
-                        <p class="mt-3 text-sm text-gray-600 dark:text-gray-400">
-                            Riwayat akan muncul setelah kamu melakukan pengecekan kondisi pertama.
+                        @if ($latestLog->created_at)
+                            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                                {{ __('Terakhir dicek') }} {{ $latestLog->created_at->diffForHumans() }}.
+                            </p>
+                        @endif
+                    </div>
+                @else
+                    <div class="flex h-full flex-col items-center justify-center gap-gutter-md py-gutter-xl text-center">
+                        <span class="inline-flex h-14 w-14 items-center justify-center rounded-full bg-light-primary-container text-light-primary dark:bg-dark-surface-container-high dark:text-dark-primary">
+                            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">monitoring</span>
+                        </span>
+                        <p class="max-w-xs font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {{ __('Belum ada catatan kondisi. Isi form di samping untuk melihat skor kesiapan kerja kamu.') }}
                         </p>
-                    @endif
-                </div>
-            </div>
+                    </div>
+                @endif
+            </article>
         </div>
+
+        <!-- Riwayat Terakhir -->
+        <section class="flex flex-col gap-gutter-lg rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container lg:p-gutter-xl">
+            <h2 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                {{ __('Riwayat Terakhir') }}
+            </h2>
+
+            @if ($history->isNotEmpty())
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[540px] border-collapse text-left">
+                        <thead>
+                            <tr class="border-b border-light-outline-variant dark:border-dark-outline-variant">
+                                <th class="py-3 pr-4 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ __('Waktu') }}</th>
+                                <th class="px-4 py-3 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ __('Energi') }}</th>
+                                <th class="px-4 py-3 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ __('Stres') }}</th>
+                                <th class="px-4 py-3 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ __('Beban') }}</th>
+                                <th class="px-4 py-3 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ __('Skor') }}</th>
+                                <th class="py-3 pl-4 font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">{{ __('Label') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-light-outline-variant/60 dark:divide-dark-outline-variant/60">
+                            @foreach ($history as $log)
+                                @php
+                                    $historyScore = (float) $log->score;
+                                    $historyBadgeClasses = match (true) {
+                                        $historyScore < 40 => 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container',
+                                        $historyScore < 70 => 'bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container',
+                                        default => 'bg-light-success-container text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container',
+                                    };
+                                @endphp
+                                <tr>
+                                    <td class="whitespace-nowrap py-3.5 pr-4 font-body text-body-md tabular-nums text-light-on-surface dark:text-dark-on-surface">
+                                        {{ $log->created_at?->format('d M Y, H:i') }}
+                                    </td>
+                                    <td class="px-4 py-3.5 font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ $log->energy }}/10</td>
+                                    <td class="px-4 py-3.5 font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ $log->stress }}/10</td>
+                                    <td class="px-4 py-3.5 font-mono text-mono-md tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ number_format((float) $log->workload, 1) }}/10</td>
+                                    <td class="px-4 py-3.5 font-mono text-mono-md font-semibold tabular-nums text-light-on-surface dark:text-dark-on-surface">{{ number_format($historyScore, 2) }}</td>
+                                    <td class="py-3.5 pl-4">
+                                        <span class="inline-flex items-center rounded-full px-3 py-1 font-label text-label-sm {{ $historyBadgeClasses }}">
+                                            {{ $log->label }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @else
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    {{ __('Riwayat akan muncul setelah kamu melakukan pengecekan kondisi pertama.') }}
+                </p>
+            @endif
+        </section>
     </div>
 </x-app-layout>

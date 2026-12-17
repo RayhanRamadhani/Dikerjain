@@ -10,9 +10,12 @@ class ExampleTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guests_are_redirected_to_login_from_root(): void
+    public function test_guests_can_view_the_welcome_page_from_root(): void
     {
-        $this->get('/')->assertRedirect(route('login'));
+        $this->get(route('welcome'))
+            ->assertOk()
+            ->assertViewIs('welcome')
+            ->assertSee('Dikerjain');
     }
 
     public function test_authenticated_users_are_redirected_to_dashboard_from_root(): void

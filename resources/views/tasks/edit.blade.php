@@ -1,23 +1,17 @@
 <x-app-layout>
-    <x-slot name="header">
-        <div>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800 dark:text-gray-100">
-                {{ __('Edit Tugas') }}
-            </h2>
-            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+    <div class="mx-auto flex max-w-4xl flex-col gap-gutter-xl px-gutter-md py-gutter-xl sm:px-gutter-lg lg:px-gutter-xl">
+        <header class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Edit Tugas</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 Perbarui detail tugas dan subtugasnya.
             </p>
-        </div>
-    </x-slot>
+        </header>
 
-    <div class="py-8">
-        <div class="mx-auto max-w-4xl sm:px-6 lg:px-8">
-            @include('tasks._form', [
-                'task' => $task,
-                'formAction' => route('tasks.update', $task),
-                'formMethod' => 'PUT',
-                'submitLabel' => 'Simpan Perubahan',
-            ])
-        </div>
+        @include('tasks._form', [
+            'task' => $task,
+            'formAction' => route('tasks.update', $task),
+            'formMethod' => 'PUT',
+            'submitLabel' => 'Simpan Perubahan',
+        ])
     </div>
 </x-app-layout>

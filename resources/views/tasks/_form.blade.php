@@ -44,7 +44,7 @@
 <form
     method="POST"
     action="{{ $formAction }}"
-    class="space-y-6"
+    class="flex flex-col gap-gutter-lg"
     @fill-task-form.window="fillFromAi($event.detail)"
     x-data="{
         subtasks: @js($subtaskRows),
@@ -58,9 +58,9 @@
                 description: 'Kerjakan sekarang',
                 important: true,
                 urgent: true,
-                badgeClasses: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
-                selectedClasses: 'border-amber-400 bg-amber-50 ring-2 ring-amber-500/20 dark:border-amber-500/50 dark:bg-amber-500/10',
-                iconClasses: 'text-amber-600 dark:text-amber-400',
+                badgeClasses: 'bg-light-warning-container text-light-on-warning-container dark:bg-dark-warning-container dark:text-dark-on-warning-container',
+                selectedClasses: 'border-light-warning bg-light-warning-container/30 dark:border-dark-warning dark:bg-dark-warning-container/20',
+                iconClasses: 'text-light-warning dark:text-dark-warning',
             },
             {
                 code: 'Q2',
@@ -68,9 +68,9 @@
                 description: 'Jadwalkan',
                 important: true,
                 urgent: false,
-                badgeClasses: 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
-                selectedClasses: 'border-violet-400 bg-violet-50 ring-2 ring-violet-500/20 dark:border-violet-500/50 dark:bg-violet-500/10',
-                iconClasses: 'text-violet-600 dark:text-violet-400',
+                badgeClasses: 'bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container',
+                selectedClasses: 'border-light-secondary bg-light-secondary-container/30 dark:border-dark-secondary dark:bg-dark-secondary-container/20',
+                iconClasses: 'text-light-secondary dark:text-dark-secondary',
             },
             {
                 code: 'Q3',
@@ -78,9 +78,9 @@
                 description: 'Delegasikan',
                 important: false,
                 urgent: true,
-                badgeClasses: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
-                selectedClasses: 'border-sky-400 bg-sky-50 ring-2 ring-sky-500/20 dark:border-sky-500/50 dark:bg-sky-500/10',
-                iconClasses: 'text-sky-600 dark:text-sky-400',
+                badgeClasses: 'bg-light-info-container text-light-on-info-container dark:bg-dark-info-container dark:text-dark-on-info-container',
+                selectedClasses: 'border-light-info bg-light-info-container/30 dark:border-dark-info dark:bg-dark-info-container/20',
+                iconClasses: 'text-light-info dark:text-dark-info',
             },
             {
                 code: 'Q4',
@@ -88,9 +88,9 @@
                 description: 'Buang / nanti',
                 important: false,
                 urgent: false,
-                badgeClasses: 'bg-slate-100 text-slate-600 dark:bg-slate-700/50 dark:text-slate-300',
-                selectedClasses: 'border-slate-400 bg-slate-100 ring-2 ring-slate-500/20 dark:border-slate-500 dark:bg-slate-700/50',
-                iconClasses: 'text-slate-600 dark:text-slate-300',
+                badgeClasses: 'bg-light-surface-container-high text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant',
+                selectedClasses: 'border-light-outline bg-light-surface-container-high dark:border-dark-outline dark:bg-dark-surface-container-high',
+                iconClasses: 'text-light-on-surface-variant dark:text-dark-on-surface-variant',
             },
         ],
         addSubtask() {
@@ -148,266 +148,217 @@
         @method($formMethod)
     @endif
 
-    <div class="overflow-hidden border border-gray-200 bg-white shadow-sm sm:rounded-lg dark:border-white/10 dark:bg-gray-900">
-        <div class="space-y-6 p-6">
-            <div>
-                <x-input-label for="title" :value="__('Judul Tugas')" />
-                <x-text-input
-                    id="title"
-                    x-ref="title"
-                    name="title"
-                    type="text"
-                    class="mt-1 block w-full"
-                    :value="old('title', $task?->title)"
-                    placeholder="Contoh: Selesaikan laporan praktikum"
-                    required
-                    autofocus
-                />
-                <x-input-error :messages="$errors->get('title')" class="mt-2" />
+    <!-- Identitas -->
+    <section class="flex flex-col gap-gutter-md rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container">
+        <div class="flex flex-col gap-gutter-xs">
+            <label for="title" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Judul Tugas</label>
+            <input
+                id="title"
+                x-ref="title"
+                name="title"
+                type="text"
+                value="{{ old('title', $task?->title) }}"
+                placeholder="Contoh: Selesaikan laporan praktikum"
+                required
+                autofocus
+                class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant dark:focus:border-dark-primary dark:focus:ring-dark-primary"
+            >
+            <x-input-error :messages="$errors->get('title')" />
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+            <label for="description" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Deskripsi (opsional)</label>
+            <textarea
+                id="description"
+                x-ref="description"
+                name="description"
+                rows="3"
+                placeholder="Catatan singkat tentang tugas ini..."
+                class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-3 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant dark:focus:border-dark-primary dark:focus:ring-dark-primary"
+            >{{ old('description', $task?->description) }}</textarea>
+            <x-input-error :messages="$errors->get('description')" />
+        </div>
+    </section>
+
+    <!-- Rentang Tanggal -->
+    <section class="flex flex-col gap-gutter-md rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container">
+        <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Rentang tanggal</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Tentukan kapan tugas ini dimulai dan kapan tenggatnya.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+            <div class="flex flex-col gap-gutter-xs">
+                <label for="start_date" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Dari tanggal (opsional)</label>
+                <input
+                    id="start_date"
+                    x-ref="startDate"
+                    name="start_date"
+                    type="datetime-local"
+                    value="{{ $startDateValue }}"
+                    class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface dark:focus:border-dark-primary dark:focus:ring-dark-primary"
+                >
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Kapan tugas ini mulai.</span>
+                <x-input-error :messages="$errors->get('start_date')" />
             </div>
 
-            <div>
-                <x-input-label for="description" :value="__('Deskripsi (opsional)')" />
-                <textarea
-                    id="description"
-                    x-ref="description"
-                    name="description"
-                    rows="4"
-                    class="mt-1 block w-full rounded-md border-gray-300 bg-white text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:placeholder:text-gray-500"
-                    placeholder="Catatan singkat tentang tugas ini..."
-                >{{ old('description', $task?->description) }}</textarea>
-                <x-input-error :messages="$errors->get('description')" class="mt-2" />
-            </div>
-
-            <div class="rounded-xl border border-gray-200 bg-gray-50/60 p-4 dark:border-white/10 dark:bg-gray-800/30">
-                <div>
-                    <p class="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {{ __('Rentang tanggal') }}
-                    </p>
-                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                        Tentukan kapan tugas ini dimulai dan kapan tenggatnya.
-                    </p>
-                </div>
-
-                <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                        <x-input-label for="start_date" :value="__('Dari tanggal (opsional)')" />
-                        <x-text-input
-                            id="start_date"
-                            x-ref="startDate"
-                            name="start_date"
-                            type="datetime-local"
-                            class="mt-1 block w-full"
-                            :value="$startDateValue"
-                        />
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Kapan tugas ini mulai.
-                        </p>
-                        <x-input-error :messages="$errors->get('start_date')" class="mt-2" />
-                    </div>
-
-                    <div>
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <label for="has_deadline" class="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
-                                <input
-                                    id="has_deadline"
-                                    name="has_deadline"
-                                    type="checkbox"
-                                    value="1"
-                                    x-model="hasDeadline"
-                                    class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-950 dark:focus:ring-indigo-500"
-                                >
-                                {{ __('Sampai tanggal') }}
-                            </label>
-                            <span class="text-xs text-gray-500 dark:text-gray-400">
-                                Centang kalau ada tenggat.
-                            </span>
-                        </div>
-                        <x-text-input
-                            id="deadline"
-                            x-ref="deadline"
-                            name="deadline"
-                            type="datetime-local"
-                            class="mt-2 block w-full disabled:cursor-not-allowed disabled:opacity-50"
-                            :value="$deadlineValue"
-                            x-bind:disabled="!hasDeadline"
-                            x-bind:required="hasDeadline"
-                        />
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Batas akhir pengerjaan tugas.
-                        </p>
-                        <x-input-error :messages="$errors->get('deadline')" class="mt-2" />
-                    </div>
-                </div>
-            </div>
-
-            <div>
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <x-input-label :value="__('Seberapa penting tugasnya?')" />
-                    <span class="text-xs text-gray-500 dark:text-gray-400">
-                        {{ __('Pilih salah satu.') }}
-                    </span>
-                </div>
-
-                <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <template x-for="option in quadrantOptions" :key="option.code">
-                        <button
-                            type="button"
-                            @click="setTaskQuadrant(option)"
-                            :class="isTaskQuadrant(option)
-                                ? option.selectedClasses
-                                : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:hover:bg-gray-800'"
-                            :aria-pressed="isTaskQuadrant(option)"
-                            class="w-full rounded-lg border p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-gray-900"
-                        >
-                            <span class="flex items-center justify-between gap-2">
-                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="option.badgeClasses" x-text="option.code"></span>
-                                <svg
-                                    x-show="isTaskQuadrant(option)"
-                                    x-cloak
-                                    class="h-4 w-4"
-                                    :class="option.iconClasses"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke-width="2"
-                                    stroke="currentColor"
-                                >
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                </svg>
-                            </span>
-                            <span class="mt-2 block text-sm font-medium text-gray-900 dark:text-gray-100" x-text="option.title"></span>
-                            <span class="mt-0.5 block text-xs text-gray-500 dark:text-gray-400" x-text="option.description"></span>
-                        </button>
-                    </template>
-                </div>
-
-                <input type="hidden" name="is_important" value="{{ $isImportant ? '1' : '0' }}" x-bind:value="isImportant ? '1' : '0'">
-                <input type="hidden" name="is_urgent" value="{{ $isUrgent ? '1' : '0' }}" x-bind:value="isUrgent ? '1' : '0'">
+            <div class="flex flex-col gap-gutter-xs">
+                <label for="has_deadline" class="inline-flex cursor-pointer items-center gap-2 font-label text-label-md text-light-on-surface dark:text-dark-on-surface">
+                    <input
+                        id="has_deadline"
+                        name="has_deadline"
+                        type="checkbox"
+                        value="1"
+                        x-model="hasDeadline"
+                        class="rounded-sm border-light-outline bg-light-surface-container-low text-light-primary focus:ring-light-primary dark:border-dark-outline dark:bg-dark-surface-container-low dark:text-dark-primary dark:focus:ring-dark-primary"
+                    >
+                    <span>Sampai tanggal</span>
+                </label>
+                <input
+                    id="deadline"
+                    x-ref="deadline"
+                    name="deadline"
+                    type="datetime-local"
+                    value="{{ $deadlineValue }}"
+                    x-bind:disabled="!hasDeadline"
+                    x-bind:required="hasDeadline"
+                    class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-2.5 font-body text-body-md text-light-on-surface focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface dark:focus:border-dark-primary dark:focus:ring-dark-primary"
+                >
+                <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Centang kalau ada tenggat.</span>
+                <x-input-error :messages="$errors->get('deadline')" />
             </div>
         </div>
-    </div>
+    </section>
 
-    <div class="overflow-hidden border border-gray-200 bg-white shadow-sm sm:rounded-lg dark:border-white/10 dark:bg-gray-900">
-        <div class="p-6">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">
-                        {{ __('Subtugas') }}
-                    </h3>
-                    <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                        Pecah tugas jadi langkah kecil. Tiap subtugas punya tingkat kepentingannya sendiri.
-                    </p>
-                </div>
+    <!-- Prioritas -->
+    <section class="flex flex-col gap-gutter-md rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Seberapa penting tugasnya?</h2>
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Pilih salah satu.</span>
+        </div>
 
+        <div class="grid grid-cols-1 gap-gutter-md sm:grid-cols-2">
+            <template x-for="option in quadrantOptions" :key="option.code">
                 <button
                     type="button"
-                    @click.prevent="addSubtask()"
-                    class="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-900"
+                    @click="setTaskQuadrant(option)"
+                    :class="isTaskQuadrant(option)
+                        ? option.selectedClasses
+                        : 'border-light-outline-variant bg-light-surface-container-low hover:border-light-outline dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:hover:border-dark-outline'"
+                    :aria-pressed="isTaskQuadrant(option)"
+                    class="flex w-full flex-col gap-1.5 rounded-lg border p-gutter-md text-left transition-colors duration-state-change focus:outline-none focus:ring-2 focus:ring-light-primary focus:ring-offset-2 focus:ring-offset-light-surface-container dark:focus:ring-dark-primary dark:focus:ring-offset-dark-surface-container"
                 >
-                    <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    {{ __('Tambah Subtugas') }}
+                    <span class="flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-label-sm" :class="option.badgeClasses" x-text="option.code"></span>
+                        <span class="material-symbols-outlined text-title-md" :class="option.iconClasses" x-show="isTaskQuadrant(option)" x-cloak aria-hidden="true">check_circle</span>
+                    </span>
+                    <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface" x-text="option.title"></span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" x-text="option.description"></span>
                 </button>
-            </div>
+            </template>
+        </div>
 
-            <x-input-error :messages="$errors->get('subtasks')" class="mt-3" />
-            <x-input-error :messages="$errors->get('subtasks.*.title')" class="mt-2" />
+        <input type="hidden" name="is_important" value="{{ $isImportant ? '1' : '0' }}" x-bind:value="isImportant ? '1' : '0'">
+        <input type="hidden" name="is_urgent" value="{{ $isUrgent ? '1' : '0' }}" x-bind:value="isUrgent ? '1' : '0'">
+    </section>
 
-            <div x-show="subtasks.length === 0" class="mt-4 rounded-lg border border-dashed border-gray-300 p-6 text-center dark:border-gray-700">
-                <p class="text-sm text-gray-500 dark:text-gray-400">
-                    Belum ada subtugas. Klik tombol di atas kalau tugas ini perlu dipecah.
+    <!-- Subtugas -->
+    <section class="flex flex-col gap-gutter-md rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container">
+        <header class="flex flex-col gap-gutter-md sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Subtugas</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Pecah tugas jadi langkah kecil. Tiap subtugas punya tingkat kepentingannya sendiri.
                 </p>
             </div>
 
-            <div class="mt-4 space-y-4">
-                <template x-for="(subtask, index) in subtasks" :key="subtask.uid">
-                    <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-white/10 dark:bg-gray-800/50">
-                        <div class="flex items-start gap-3">
-                            <div class="min-w-0 flex-1">
-                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    Judul Subtugas
-                                </label>
-                                <input
-                                    type="text"
-                                    x-model="subtask.title"
-                                    x-bind:name="`subtasks[${index}][title]`"
-                                    class="mt-1 block w-full rounded-md border-gray-300 bg-white text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-indigo-500 focus:ring-indigo-500 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-100 dark:placeholder:text-gray-500"
-                                    placeholder="Contoh: Kumpulkan data"
-                                    required
-                                >
-                            </div>
+            <button
+                type="button"
+                @click.prevent="addSubtask()"
+                class="inline-flex items-center gap-1.5 self-start rounded-full border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-2 font-label text-label-md text-light-on-surface transition-colors duration-state-change hover:bg-light-surface-container-high dark:border-dark-outline-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface dark:hover:bg-dark-surface-container-highest sm:self-auto"
+            >
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                Tambah Subtugas
+            </button>
+        </header>
 
-                            <button
-                                type="button"
-                                @click="removeSubtask(index)"
-                                class="mt-6 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
-                                aria-label="Hapus subtugas"
+        <x-input-error :messages="$errors->get('subtasks')" />
+        <x-input-error :messages="$errors->get('subtasks.*.title')" />
+
+        <div x-show="subtasks.length === 0" class="rounded-lg border border-dashed border-light-outline-variant p-gutter-lg text-center dark:border-dark-outline-variant">
+            <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Belum ada subtugas. Klik tombol di atas kalau tugas ini perlu dipecah.
+            </p>
+        </div>
+
+        <div class="flex flex-col gap-gutter-md">
+            <template x-for="(subtask, index) in subtasks" :key="subtask.uid">
+                <div class="flex flex-col gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+                    <div class="flex items-start gap-gutter-sm">
+                        <div class="min-w-0 flex-1">
+                            <label class="block font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Judul Subtugas</label>
+                            <input
+                                type="text"
+                                x-model="subtask.title"
+                                x-bind:name="`subtasks[${index}][title]`"
+                                placeholder="Contoh: Kumpulkan data"
+                                required
+                                class="mt-1.5 block w-full rounded border border-light-outline-variant bg-light-surface-container px-gutter-md py-2.5 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:outline-none focus:ring-1 focus:ring-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface dark:placeholder:text-dark-on-surface-variant dark:focus:border-dark-primary dark:focus:ring-dark-primary"
                             >
-                                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
-                                </svg>
-                            </button>
                         </div>
 
-                        <input type="hidden" x-bind:name="`subtasks[${index}][id]`" :value="subtask.id ?? ''">
-                        <input type="hidden" x-bind:name="`subtasks[${index}][is_important]`" :value="subtask.is_important ? '1' : '0'">
-                        <input type="hidden" x-bind:name="`subtasks[${index}][is_urgent]`" :value="subtask.is_urgent ? '1' : '0'">
+                        <button
+                            type="button"
+                            @click="removeSubtask(index)"
+                            class="mt-6 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-light-on-surface-variant transition-colors hover:bg-light-error-container hover:text-light-error focus:outline-none focus:ring-2 focus:ring-light-error dark:text-dark-on-surface-variant dark:hover:bg-dark-error-container/30 dark:hover:text-dark-error"
+                            aria-label="Hapus subtugas"
+                        >
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                        </button>
+                    </div>
 
-                        <div class="mt-3">
-                            <p class="text-xs font-medium text-gray-600 dark:text-gray-400">
-                                {{ __('Seberapa penting subtugasnya?') }}
-                            </p>
+                    <input type="hidden" x-bind:name="`subtasks[${index}][id]`" :value="subtask.id ?? ''">
+                    <input type="hidden" x-bind:name="`subtasks[${index}][is_important]`" :value="subtask.is_important ? '1' : '0'">
+                    <input type="hidden" x-bind:name="`subtasks[${index}][is_urgent]`" :value="subtask.is_urgent ? '1' : '0'">
 
-                            <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                <template x-for="option in quadrantOptions" :key="'subtask-' + index + '-' + option.code">
-                                    <button
-                                        type="button"
-                                        @click="setSubtaskQuadrant(subtask, option)"
-                                        :class="isSubtaskQuadrant(subtask, option)
-                                            ? option.selectedClasses
-                                            : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-white/10 dark:bg-gray-900 dark:hover:bg-gray-800'"
-                                        :aria-pressed="isSubtaskQuadrant(subtask, option)"
-                                        class="w-full rounded-lg border p-2.5 text-left transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-gray-50 dark:focus:ring-offset-gray-800"
-                                    >
-                                        <span class="flex items-center justify-between gap-2">
-                                            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="option.badgeClasses" x-text="option.code"></span>
-                                            <svg
-                                                x-show="isSubtaskQuadrant(subtask, option)"
-                                                x-cloak
-                                                class="h-4 w-4"
-                                                :class="option.iconClasses"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                fill="none"
-                                                viewBox="0 0 24 24"
-                                                stroke-width="2"
-                                                stroke="currentColor"
-                                            >
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
-                                            </svg>
-                                        </span>
-                                        <span class="mt-1 block text-xs font-medium text-gray-800 dark:text-gray-200" x-text="option.title"></span>
-                                        <span class="mt-0.5 block text-[11px] text-gray-500 dark:text-gray-400" x-text="option.description"></span>
-                                    </button>
-                                </template>
-                            </div>
+                    <div class="flex flex-col gap-2">
+                        <p class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Seberapa penting subtugasnya?</p>
+
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <template x-for="option in quadrantOptions" :key="'subtask-' + index + '-' + option.code">
+                                <button
+                                    type="button"
+                                    @click="setSubtaskQuadrant(subtask, option)"
+                                    :class="isSubtaskQuadrant(subtask, option)
+                                        ? option.selectedClasses
+                                        : 'border-light-outline-variant bg-light-surface-container hover:border-light-outline dark:border-dark-outline-variant dark:bg-dark-surface-container dark:hover:border-dark-outline'"
+                                    :aria-pressed="isSubtaskQuadrant(subtask, option)"
+                                    class="flex w-full flex-col gap-1 rounded border p-2.5 text-left transition-colors duration-state-change focus:outline-none focus:ring-2 focus:ring-light-primary dark:focus:ring-dark-primary"
+                                >
+                                    <span class="flex items-center justify-between gap-2">
+                                        <span class="inline-flex items-center rounded-full px-2 py-0.5 font-label text-label-sm" :class="option.badgeClasses" x-text="option.code"></span>
+                                        <span class="material-symbols-outlined text-title-md" :class="option.iconClasses" x-show="isSubtaskQuadrant(subtask, option)" x-cloak aria-hidden="true">check_circle</span>
+                                    </span>
+                                    <span class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface" x-text="option.title"></span>
+                                    <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" x-text="option.description"></span>
+                                </button>
+                            </template>
                         </div>
                     </div>
-                </template>
-            </div>
+                </div>
+            </template>
         </div>
-    </div>
+    </section>
 
-    <div class="flex flex-wrap items-center justify-end gap-3">
-        <a
-            href="{{ route('tasks.index') }}"
-            class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700 dark:focus:ring-offset-gray-900"
-        >
-            {{ __('Batal') }}
+    <!-- Form Footer -->
+    <div class="flex flex-col-reverse gap-gutter-md sm:flex-row sm:items-center sm:justify-end">
+        <a href="{{ route('tasks.index') }}" class="inline-flex items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low px-gutter-xl py-3 font-label text-label-lg text-light-on-surface transition-colors duration-state-change hover:bg-light-surface-container-high dark:border-dark-outline-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface dark:hover:bg-dark-surface-container-highest">
+            Batal
         </a>
 
-        <x-primary-button>
+        <x-primary-button class="px-gutter-xl">
             {{ $submitLabel }}
         </x-primary-button>
     </div>

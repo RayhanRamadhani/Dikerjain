@@ -30,7 +30,7 @@
 @endphp
 
 <section
-    class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-gray-900"
+    class="flex flex-col gap-gutter-lg rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container"
     x-data="{
         running: @js($isRunningOnThisTask),
         startedAtMs: @js($activeStartedAtMs),
@@ -137,98 +137,79 @@
         },
     }"
 >
-    <div class="flex items-center justify-between gap-2">
-        <h3 class="text-sm font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
+    <header class="flex items-center justify-between gap-gutter-sm">
+        <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {{ __('Stopwatch') }}
-        </h3>
+        </span>
 
         @if ($isRunningOnThisTask)
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
-                <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-500"></span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-light-success-container px-3 py-1 font-label text-label-sm text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container">
+                <span class="h-2 w-2 animate-pulse rounded-full bg-light-success dark:bg-dark-success"></span>
                 {{ __('Berjalan') }}
             </span>
         @else
-            <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+            <span class="inline-flex items-center rounded-full bg-light-surface-container-high px-3 py-1 font-label text-label-sm text-light-on-surface-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant">
                 {{ __('Siap') }}
             </span>
         @endif
-    </div>
+    </header>
 
-    <div class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4 text-center dark:border-white/10 dark:bg-gray-800/60">
-        <p class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
+    <div class="flex flex-col items-center gap-gutter-xs rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg text-center dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+        <span class="font-label text-label-sm uppercase text-light-on-surface-variant dark:text-dark-on-surface-variant">
             {{ $isRunningOnThisTask ? __('Sesi Berjalan') : __('Total Waktu Tugas') }}
-        </p>
-        <p
-            class="mt-1 font-mono text-3xl font-bold tabular-nums tracking-tight text-gray-900 dark:text-gray-100"
+        </span>
+        <span
+            class="font-mono text-display-lg-mobile font-bold tabular-nums tracking-tight text-light-on-surface dark:text-dark-on-surface"
             x-text="running ? format(elapsedSeconds) : format(baseSeconds)"
         >
             {{ gmdate('H:i:s', $completedSeconds) }}
-        </p>
+        </span>
         @if ($isRunningOnThisTask)
-            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                {{ __('Total:') }} <span class="font-mono font-medium tabular-nums" x-text="format(totalWithActive)"></span>
-            </p>
+            <span class="font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                {{ __('Total:') }} <span x-text="format(totalWithActive)"></span>
+            </span>
         @endif
     </div>
 
     @if ($recommendedMinutes !== null)
-        <div class="mt-4 rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-500/30 dark:bg-indigo-500/10">
-            <div class="flex items-center justify-between text-xs">
-                <span class="font-medium text-indigo-800 dark:text-indigo-200">
+        <div class="flex flex-col gap-gutter-sm rounded-md border border-light-primary/20 bg-light-primary-container/50 p-gutter-md dark:border-dark-primary/20 dark:bg-dark-surface-container-high">
+            <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {{ __('Target sesuai kondisi') }}
                 </span>
-                <span class="font-bold text-indigo-700 dark:text-indigo-300">
+                <span class="font-label text-label-md tabular-nums text-light-primary dark:text-dark-primary">
                     {{ $recommendedMinutes }} {{ __('menit') }}
                 </span>
             </div>
 
             @if ($isRunningOnThisTask)
-                <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-indigo-200/70 dark:bg-indigo-900/60">
+                <div class="h-2 w-full overflow-hidden rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-low">
                     <div
                         class="h-full rounded-full transition-all duration-500"
-                        :class="reachedTarget ? 'bg-emerald-500' : 'bg-indigo-500'"
+                        :class="reachedTarget ? 'bg-light-success dark:bg-dark-success' : 'bg-light-primary dark:bg-dark-primary'"
                         :style="`width: ${sessionProgress}%`"
                     ></div>
                 </div>
-                <p
-                    class="mt-1.5 text-xs text-emerald-700 dark:text-emerald-300"
-                    x-show="reachedTarget"
-                    x-cloak
-                >
+                <p class="font-body text-body-sm text-light-success dark:text-dark-success" x-show="reachedTarget" x-cloak>
                     {{ __('Target sesi tercapai! Kamu bisa istirahat sebentar.') }}
                 </p>
 
-                <div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-indigo-200/70 pt-2 text-[11px] dark:border-indigo-500/20">
-                    <button
-                        type="button"
-                        @click="toggleMute()"
-                        class="font-medium text-indigo-700 hover:underline dark:text-indigo-300"
-                        x-text="muted ? '🔇 Suara nonaktif' : '🔊 Suara aktif'"
-                    ></button>
+                <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-t border-light-primary/20 pt-gutter-sm dark:border-dark-primary/20">
+                    <button type="button" @click="toggleMute()" class="font-body text-body-sm font-medium text-light-primary hover:underline dark:text-dark-primary" x-text="muted ? '🔇 Suara nonaktif' : '🔊 Suara aktif'"></button>
 
-                    <button
-                        type="button"
-                        x-show="notifPermission === 'default'"
-                        x-cloak
-                        @click="requestNotification()"
-                        class="font-medium text-indigo-700 hover:underline dark:text-indigo-300"
-                    >
+                    <button type="button" x-show="notifPermission === 'default'" x-cloak @click="requestNotification()" class="font-body text-body-sm font-medium text-light-primary hover:underline dark:text-dark-primary">
                         {{ __('Aktifkan notif browser') }}
                     </button>
 
-                    <span
-                        x-show="notifPermission === 'granted'"
-                        x-cloak
-                        class="text-emerald-700 dark:text-emerald-300"
-                    >
+                    <span x-show="notifPermission === 'granted'" x-cloak class="font-body text-body-sm text-light-success dark:text-dark-success">
                         {{ __('Notif browser aktif') }}
                     </span>
                 </div>
             @endif
         </div>
     @else
-        <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
-            <a href="{{ route('condition.index') }}" class="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+            <a href="{{ route('condition.index') }}" class="font-medium text-light-primary hover:underline dark:text-dark-primary">
                 {{ __('Cek kondisi kamu') }}
             </a>
             {{ __('untuk dapat saran durasi sesi kerja.') }}
@@ -236,7 +217,7 @@
     @endif
 
     @if ($isRunningOnOtherTask && $activeTimer->task)
-        <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+        <div class="rounded-lg border border-light-warning/30 bg-light-warning-container p-gutter-md font-body text-body-sm text-light-on-warning-container dark:border-dark-warning/30 dark:bg-dark-warning-container dark:text-dark-on-warning-container">
             {{ __('Stopwatch sedang aktif di tugas') }}
             <a href="{{ route('tasks.show', $activeTimer->task) }}" class="font-semibold underline">
                 {{ $activeTimer->task->title }}
@@ -245,20 +226,22 @@
         </div>
     @endif
 
-    <div class="mt-4">
+    <div>
         @if ($isRunningOnThisTask)
             <form method="POST" action="{{ route('timer.stop') }}">
                 @csrf
-                <x-danger-button class="w-full justify-center">
+                <button type="submit" class="inline-flex w-full items-center justify-center gap-gutter-sm rounded-full bg-light-error px-gutter-lg py-3 font-label text-label-lg text-light-on-error transition-colors duration-state-change hover:opacity-90 dark:bg-dark-error dark:text-dark-on-error">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">stop_circle</span>
                     {{ __('Berhenti') }}
-                </x-danger-button>
+                </button>
             </form>
         @else
             <form method="POST" action="{{ route('tasks.timer.start', $task) }}">
                 @csrf
-                <x-primary-button class="w-full justify-center">
+                <button type="submit" class="inline-flex w-full items-center justify-center gap-gutter-sm rounded-full bg-light-primary px-gutter-lg py-3 font-label text-label-lg text-light-on-primary transition-colors duration-state-change hover:opacity-90 dark:bg-dark-primary-container dark:text-dark-on-primary-container">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">play_circle</span>
                     {{ __('Mulai') }}
-                </x-primary-button>
+                </button>
             </form>
         @endif
     </div>

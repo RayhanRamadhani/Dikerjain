@@ -1,68 +1,70 @@
-<nav class="fixed inset-x-0 top-0 z-40 h-16 border-b border-gray-200/80 bg-white/90 backdrop-blur dark:border-white/10 dark:bg-gray-950/90">
-    <div class="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
-        <!-- Logo & Sidebar Toggle -->
-        <div class="flex items-center gap-1 sm:gap-2">
-            <button
-                type="button"
-                @click="sidebarOpen = ! sidebarOpen"
-                class="flex items-center gap-2 rounded-md px-2 py-1.5 transition duration-150 ease-in-out hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:hover:bg-gray-800 dark:focus:ring-offset-gray-900"
-                aria-label="Buka atau tutup menu"
-            >
-                <x-application-logo class="block h-8 w-auto fill-current text-indigo-600 dark:text-indigo-400" />
-                <span class="text-base font-semibold tracking-tight text-gray-900 dark:text-gray-100">
-                    {{ config('app.name', 'Dikerjain') }}
-                </span>
-            </button>
+<header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-gutter-md border-b border-light-outline-variant bg-light-surface-container/95 px-gutter-md backdrop-blur-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low/95 md:px-gutter-lg">
+    <div class="flex items-center gap-gutter-md">
+        <button
+            type="button"
+            @click="sidebarOpen = ! sidebarOpen"
+            :aria-expanded="sidebarOpen"
+            aria-label="Buka atau tutup menu navigasi"
+            class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant transition-colors duration-state-change ease-state-change hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container-high dark:text-dark-on-surface-variant dark:hover:text-dark-on-surface dark:focus-visible:ring-dark-primary"
+        >
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+        </button>
 
-            <button
-                type="button"
-                @click="sidebarOpen = ! sidebarOpen"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-md text-gray-500 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200 dark:focus:ring-offset-gray-900"
-                aria-label="Buka atau tutup menu"
-            >
-                <svg :class="sidebarOpen ? '' : 'rotate-180'" class="h-5 w-5 transition-transform duration-200" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+        <a href="{{ route('dashboard') }}" class="flex items-center gap-gutter-sm rounded-full pr-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded bg-light-primary text-light-on-primary dark:bg-dark-primary-container dark:text-dark-on-primary-container">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 11l3 3L22 4"></path>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
                 </svg>
-            </button>
-        </div>
+            </span>
+            <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                {{ config('app.name', 'Dikerjain') }}
+            </span>
+        </a>
+    </div>
 
-        <!-- Profile Dropdown -->
-        <div class="flex items-center">
-            <x-dropdown align="right" width="48">
-                <x-slot name="trigger">
-                    <button class="flex items-center gap-2 rounded-full px-2 py-1.5 text-sm font-medium text-gray-600 transition duration-150 ease-in-out hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-white dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white dark:focus:ring-offset-gray-900">
-                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white dark:bg-indigo-500">
-                            {{ mb_substr(Auth::user()->name, 0, 1) }}
-                        </span>
-                        <span class="hidden sm:inline">{{ Auth::user()->name }}</span>
-                        <svg class="hidden h-4 w-4 fill-current sm:block" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                        </svg>
-                    </button>
-                </x-slot>
+    <!-- Profile Dropdown -->
+    <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+        <button
+            type="button"
+            @click="open = ! open"
+            :aria-expanded="open"
+            aria-haspopup="true"
+            class="inline-flex items-center gap-gutter-sm rounded-full border border-light-outline-variant bg-light-surface-container-low p-1.5 pr-gutter-md transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:border-dark-outline-variant dark:bg-dark-surface-container dark:hover:bg-dark-surface-container-high dark:focus-visible:ring-dark-primary"
+        >
+            <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-light-primary-container font-label text-label-md text-light-on-primary-container dark:bg-dark-primary-container dark:text-dark-on-primary-container">
+                {{ mb_substr(Auth::user()->name, 0, 1) }}
+            </span>
+            <span class="hidden font-label text-label-lg text-light-on-surface dark:text-dark-on-surface sm:inline">
+                {{ Auth::user()->name }}
+            </span>
+            <span class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">expand_more</span>
+        </button>
 
-                <x-slot name="content">
-                    <div class="border-b border-gray-200 px-4 py-3 dark:border-white/10 sm:hidden">
-                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">{{ Auth::user()->name }}</p>
-                        <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ Auth::user()->email }}</p>
-                    </div>
+        <div
+            x-show="open"
+            x-cloak
+            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95"
+            class="absolute right-0 z-40 mt-gutter-sm w-56 rounded-lg border border-light-outline-variant bg-light-surface-container p-gutter-sm shadow-lg dark:border-dark-outline-variant dark:bg-dark-surface-container"
+            role="menu"
+        >
+            <a href="{{ route('profile.edit') }}" role="menuitem" class="flex items-center gap-gutter-sm rounded px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface transition-colors duration-state-change hover:bg-light-surface-container-low dark:text-dark-on-surface dark:hover:bg-dark-surface-container-high">
+                <span class="material-symbols-outlined text-title-md text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">person</span>
+                <span>Profil &amp; Keamanan</span>
+            </a>
 
-                    <x-dropdown-link :href="route('profile.edit')">
-                        {{ __('Profile') }}
-                    </x-dropdown-link>
-
-                    <!-- Authentication -->
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-
-                        <x-dropdown-link :href="route('logout')"
-                                onclick="event.preventDefault();
-                                            this.closest('form').submit();">
-                            {{ __('Log Out') }}
-                        </x-dropdown-link>
-                    </form>
-                </x-slot>
-            </x-dropdown>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" role="menuitem" class="flex w-full items-center gap-gutter-sm rounded px-gutter-md py-gutter-sm font-body text-body-md text-light-error transition-colors duration-state-change hover:bg-light-error-container/50 dark:text-dark-error dark:hover:bg-dark-error-container/30">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+                    <span>Keluar</span>
+                </button>
+            </form>
         </div>
     </div>
-</nav>
+</header>
