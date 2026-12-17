@@ -131,13 +131,13 @@ class DashboardController extends Controller
                 workload: $workload,
             );
 
-            $score = (float) $latestCondition->score;
+            $score = $evaluated['score'];
 
             $conditionSummary = [
                 'energy' => (int) $latestCondition->energy,
                 'stress' => (int) $latestCondition->stress,
                 'score' => $score,
-                'label' => $latestCondition->label,
+                'label' => $evaluated['label'],
                 'recommended_minutes' => $evaluated['recommended_minutes'],
                 'advice' => FuzzyMamdani::contextualAdvice(
                     score: $score,

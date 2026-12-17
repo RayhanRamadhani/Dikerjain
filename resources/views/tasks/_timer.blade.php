@@ -33,23 +33,24 @@
     class="flex flex-col gap-gutter-lg rounded-xl border border-light-outline-variant bg-light-surface-container p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container"
     x-data="{
         running: @js($isRunningOnThisTask),
+        timerId: @js($activeTimer?->id),
         startedAtMs: @js($activeStartedAtMs),
         baseSeconds: @js($completedSeconds),
         targetSeconds: @js($targetSeconds),
         elapsedSeconds: 0,
         intervalId: null,
-        notified: false,
         muted: localStorage.getItem('dikerjain_timer_muted') === '1',
         notifPermission: ('Notification' in window) ? Notification.permission : 'unsupported',
-        taskTitle: @js($task->title),
         init() {
             this.syncElapsed();
-            if (this.targetSeconds !== null && this.elapsedSeconds >= this.targetSeconds) {
-                this.notified = true;
-            }
             if (this.running && this.startedAtMs) {
                 this.intervalId = setInterval(() => this.syncElapsed(), 1000);
             }
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'dikerjain_timer_muted') {
+                    this.muted = e.newValue === '1';
+                }
+            });
         },
         destroy() {
             if (this.intervalId) {
@@ -59,13 +60,17 @@
         syncElapsed() {
             if (this.running && this.startedAtMs) {
                 this.elapsedSeconds = Math.max(0, Math.floor((Date.now() - this.startedAtMs) / 1000));
-                if (!this.notified && this.targetSeconds !== null && this.elapsedSeconds >= this.targetSeconds) {
-                    this.notified = true;
-                    this.onTargetReached();
-                }
             } else {
                 this.elapsedSeconds = 0;
             }
+        },
+        async startWithNotif(form) {
+            if ('Notification' in window && Notification.permission === 'default') {
+                try {
+                    this.notifPermission = await Notification.requestPermission();
+                } catch (e) {}
+            }
+            form.submit();
         },
         toggleMute() {
             this.muted = !this.muted;
@@ -73,12 +78,6 @@
             if (!this.muted) {
                 this.playChime();
             }
-        },
-        async requestNotification() {
-            if (!('Notification' in window)) {
-                return;
-            }
-            this.notifPermission = await Notification.requestPermission();
         },
         playChime() {
             try {
@@ -104,16 +103,6 @@
                 playTone(880.0, 0.22, 0.55);
             } catch (e) {
                 // Ignore browser autoplay restrictions silently.
-            }
-        },
-        onTargetReached() {
-            if (!this.muted) {
-                this.playChime();
-            }
-            if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification('Target sesi tercapai!', {
-                    body: `Kamu sudah fokus mengerjakan '${this.taskTitle}'. Saatnya istirahat sebentar.`,
-                });
             }
         },
         format(totalSec) {
@@ -197,12 +186,12 @@
                 <div class="flex flex-wrap items-center justify-between gap-gutter-sm border-t border-light-primary/20 pt-gutter-sm dark:border-dark-primary/20">
                     <button type="button" @click="toggleMute()" class="font-body text-body-sm font-medium text-light-primary hover:underline dark:text-dark-primary" x-text="muted ? '🔇 Suara nonaktif' : '🔊 Suara aktif'"></button>
 
-                    <button type="button" x-show="notifPermission === 'default'" x-cloak @click="requestNotification()" class="font-body text-body-sm font-medium text-light-primary hover:underline dark:text-dark-primary">
-                        {{ __('Aktifkan notif browser') }}
-                    </button>
-
                     <span x-show="notifPermission === 'granted'" x-cloak class="font-body text-body-sm text-light-success dark:text-dark-success">
                         {{ __('Notif browser aktif') }}
+                    </span>
+
+                    <span x-show="notifPermission === 'denied'" x-cloak class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        {{ __('Notif toast di layar aktif') }}
                     </span>
                 </div>
             @endif
@@ -236,7 +225,7 @@
                 </button>
             </form>
         @else
-            <form method="POST" action="{{ route('tasks.timer.start', $task) }}">
+            <form method="POST" action="{{ route('tasks.timer.start', $task) }}" @submit.prevent="startWithNotif($el)">
                 @csrf
                 <button type="submit" class="inline-flex w-full items-center justify-center gap-gutter-sm rounded-full bg-light-primary px-gutter-lg py-3 font-label text-label-lg text-light-on-primary transition-colors duration-state-change hover:opacity-90 dark:bg-dark-primary-container dark:text-dark-on-primary-container">
                     <span class="material-symbols-outlined text-title-lg" aria-hidden="true">play_circle</span>

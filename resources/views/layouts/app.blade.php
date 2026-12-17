@@ -48,6 +48,10 @@
                 @include('layouts.sidebar')
 
                 <div class="min-w-0 flex-1">
+                    @auth
+                        @include('layouts._active-timer-bar')
+                    @endauth
+
                     @isset($header)
                         <div class="mx-auto max-w-7xl px-gutter-md pt-gutter-xl sm:px-gutter-lg lg:px-gutter-xl">
                             {{ $header }}
