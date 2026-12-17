@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ config('app.name', 'Dikerjain') }}</title>
+        <link rel="icon" type="image/webp" href="{{ asset('images/mascots/biawak_helmet_portrait.webp') }}">
 
         <script>
             (function () {
@@ -34,15 +35,9 @@
             </header>
 
             <main class="mx-auto my-auto flex w-full max-w-[448px] flex-col items-center gap-gutter-lg py-gutter-lg">
-                <a href="/" class="inline-flex items-center gap-gutter-sm rounded-full px-gutter-sm py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
-                    <span class="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-light-primary text-light-on-primary shadow-sm dark:bg-dark-primary-container dark:text-dark-on-primary-container">
-                        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M9 11l3 3L22 4"></path>
-                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                        </svg>
-                    </span>
-                    <span class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                        {{ config('app.name', 'Dikerjain') }}
+                <a href="/" aria-label="Dikerjain" class="inline-flex items-center justify-center rounded-2xl p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+                    <span class="inline-flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-light-primary-container/80 p-1 ring-1 ring-light-primary/25 shadow-sm dark:bg-dark-primary-container/40 dark:ring-dark-primary/30">
+                        <x-mascot name="biawak_helmet_portrait" alt="Logo Dikerjain" class="h-14 w-14 object-contain" priority />
                     </span>
                 </a>
 

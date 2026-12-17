@@ -5,6 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title>{{ config('app.name', 'Dikerjain') }} — Ada tugas? ya dikerjain.</title>
+        <link rel="icon" type="image/webp" href="{{ asset('images/mascots/biawak_helmet_portrait.webp') }}">
 
         <script>
             (function () {
@@ -30,11 +31,8 @@
             <header class="sticky top-0 z-30 border-b border-light-outline-variant bg-light-surface-container/95 backdrop-blur-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low/95">
                 <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-gutter-md px-gutter-md md:px-gutter-lg">
                     <a href="{{ url('/') }}" class="flex items-center gap-gutter-sm rounded-full pr-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
-                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-light-primary text-light-on-primary dark:bg-dark-primary-container dark:text-dark-on-primary-container">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M9 11l3 3L22 4"></path>
-                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                            </svg>
+                        <span class="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-light-primary-container/70 p-0.5 ring-1 ring-light-primary/25 dark:bg-dark-primary-container/40 dark:ring-dark-primary/30">
+                            <x-mascot name="biawak_helmet_portrait" class="h-8 w-8 object-contain" priority />
                         </span>
                         <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Dikerjain</span>
                     </a>
@@ -217,7 +215,7 @@
                             </span>
                             <div class="flex flex-col gap-gutter-xs">
                                 <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Kondisi kerja</h3>
-                                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Cek energi, stres, dan beban tugas untuk tahu kesiapan kerjamu.</p>
+                                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Menerapkan Fuzzy Logic Mamdani dari energi, stres, dan beban tugas aktif untuk mengukur kesiapan kerja secara objektif.</p>
                             </div>
                         </article>
 
@@ -318,17 +316,17 @@
                                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">self_improvement</span>
                                 Fokus
                             </span>
-                            <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Fokus dan istirahat, dua-duanya penting.</h2>
-                            <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">Cek energi dan stres, lalu mulai sesi fokus sesuai kondisi. Timer akan mengingatkan saat waktunya rehat.</p>
+                            <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Fokus dan istirahat, terukur secara ilmiah.</h2>
+                            <p class="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">Kami menerapkan metode <strong class="font-semibold text-light-on-surface dark:text-dark-on-surface">Fuzzy Logic Mamdani</strong> 3 input: energi, stres, dan beban tugas aktif untuk menghitung skor kesiapan kerja dan durasi sesi fokus yang paling pas.</p>
 
                             <ul class="flex flex-col gap-gutter-sm pt-1">
                                 <li class="flex items-start gap-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                                     <span class="material-symbols-outlined mt-0.5 text-title-md text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">check_circle</span>
-                                    Skor kondisi kerja yang gampang dibaca.
+                                    Evaluasi objektif berbasis Fuzzy Logic Mamdani (Energi, Stres &amp; Beban Tugas).
                                 </li>
                                 <li class="flex items-start gap-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                                     <span class="material-symbols-outlined mt-0.5 text-title-md text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">check_circle</span>
-                                    Saran durasi fokus yang menyesuaikan energi.
+                                    Rekomendasi durasi fokus (15–90 menit) &amp; prioritas kuadran sesuai kondisi nyata.
                                 </li>
                                 <li class="flex items-start gap-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                                     <span class="material-symbols-outlined mt-0.5 text-title-md text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">check_circle</span>
@@ -445,11 +443,8 @@
             <footer class="border-t border-light-outline-variant px-gutter-md py-gutter-xl dark:border-dark-outline-variant md:px-gutter-lg">
                 <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-gutter-md sm:flex-row">
                     <div class="flex items-center gap-gutter-sm">
-                        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-light-primary text-light-on-primary dark:bg-dark-primary-container dark:text-dark-on-primary-container">
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M9 11l3 3L22 4"></path>
-                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                            </svg>
+                        <span class="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-light-primary-container/70 p-0.5 ring-1 ring-light-primary/25 dark:bg-dark-primary-container/40 dark:ring-dark-primary/30">
+                            <x-mascot name="biawak_helmet_portrait" class="h-7 w-7 object-contain" />
                         </span>
                         <span class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Dikerjain</span>
                         <span class="ml-2 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Ada tugas? ya dikerjain.</span>
