@@ -1,3 +1,3 @@
-<button {{ $attributes->merge(['type' => 'submit', 'class' => 'inline-flex items-center px-4 py-2 bg-red-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-red-500 active:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition ease-in-out duration-150']) }}>
+<button {{ $attributes->merge(['type' => 'submit', 'class' => 'inline-flex items-center justify-center gap-1.5 rounded-full border border-transparent bg-light-error px-gutter-lg py-3 font-label text-label-lg text-light-on-error transition-colors duration-state-change hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-light-error focus:ring-offset-2 focus:ring-offset-light-background active:opacity-80 disabled:opacity-50 dark:bg-dark-error dark:text-dark-on-error dark:focus:ring-dark-error dark:focus:ring-offset-dark-background']) }}>
     {{ $slot }}
 </button>

@@ -14,6 +14,15 @@ return [
     |
     */
 
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'timeout' => env('GEMINI_TIMEOUT', 60),
+        'connect_timeout' => env('GEMINI_CONNECT_TIMEOUT', 5),
+        'thinking_budget' => env('GEMINI_THINKING_BUDGET', 0),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
