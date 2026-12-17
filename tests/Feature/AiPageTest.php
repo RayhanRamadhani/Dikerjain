@@ -249,10 +249,14 @@ class AiPageTest extends TestCase
             ->assertRedirect(route('ai.index'))
             ->assertSessionHasErrors('description');
 
+        $this->travel(5)->seconds();
+
         $this->from(route('ai.index'))
             ->post(route('ai.plan'), ['description' => str_repeat('a', 5001)])
             ->assertRedirect(route('ai.index'))
             ->assertSessionHasErrors('description');
+
+        $this->travelBack();
     }
 
     public function test_it_adds_the_draft_to_the_task_list_and_keeps_the_conversation(): void
@@ -428,24 +432,33 @@ class AiPageTest extends TestCase
             ->assertDontSee('Isi obrolan lama.');
     }
 
-    public function test_ai_plan_requests_are_throttled_to_twenty_per_minute(): void
+    public function test_ai_plan_requests_are_throttled_to_one_every_five_seconds(): void
     {
         $user = User::factory()->create();
 
         $this->mock(AiService::class)
             ->shouldReceive('planTasks')
-            ->times(20)
+            ->twice()
             ->andReturn($this->planPayload());
 
         $this->actingAs($user);
 
-        for ($attempt = 0; $attempt < 20; $attempt++) {
-            $this->post(route('ai.plan'), ['description' => "Deskripsi {$attempt}"])
-                ->assertRedirect(route('ai.index'));
-        }
+        $this->from(route('ai.index'))
+            ->post(route('ai.plan'), ['description' => 'Deskripsi pertama'])
+            ->assertRedirect(route('ai.index'));
 
-        $this->post(route('ai.plan'), ['description' => 'Deskripsi terakhir'])
-            ->assertStatus(429);
+        $this->from(route('ai.index'))
+            ->post(route('ai.plan'), ['description' => 'Deskripsi kedua'])
+            ->assertRedirect(route('ai.index'))
+            ->assertSessionHas('error', 'Tunggu 5 detik sebelum mengirim prompt lagi.');
+
+        $this->travel(5)->seconds();
+
+        $this->from(route('ai.index'))
+            ->post(route('ai.plan'), ['description' => 'Deskripsi ketiga'])
+            ->assertRedirect(route('ai.index'));
+
+        $this->travelBack();
     }
 
     /**

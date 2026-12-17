@@ -225,7 +225,7 @@ class TaskSeeder extends Seeder
         return [
             [
                 'title' => 'Riset provider AI untuk proyek',
-                'description' => 'Bandingkan Groq, OpenAI, dan Gemini dari sisi harga dan limit.',
+                'description' => 'Bandingkan Gemini, OpenAI, dan Claude dari sisi harga dan limit.',
                 'deadline' => now()->addDays(10)->setTime(20, 0),
                 'is_important' => true,
                 'is_urgent' => false,

@@ -82,10 +82,10 @@ class TaskManagementTest extends TestCase
             ->get(route('tasks.create'))
             ->assertOk()
             ->assertSee('Besok kirim laporan.')
-            ->assertSee('Rencana prioritas')
             ->assertSee('Kirim laporan')
-            ->assertSee('Isi form')
+            ->assertSee('Rencana prioritas teratas otomatis mengisi form.')
             ->assertSee('fill-task-form', false)
+            ->assertSee('data-ai-autofill', false)
             ->assertSee('ai-description');
     }
 
@@ -122,8 +122,46 @@ class TaskManagementTest extends TestCase
             ->get(route('tasks.create'))
             ->assertOk()
             ->assertSee('Asisten AI')
-            ->assertDontSee('Rencana prioritas')
-            ->assertDontSee('Pilih satu untuk mengisi form.');
+            ->assertDontSee('data-ai-autofill', false);
+    }
+
+    public function test_saving_an_ai_filled_task_consumes_the_plan(): void
+    {
+        $user = User::factory()->create();
+        $conversation = AiConversation::factory()->for($user)->create();
+
+        $planMessage = AiMessage::factory()
+            ->for($conversation, 'conversation')
+            ->assistantPlan([
+                'summary' => 'Kerjakan laporan lebih dulu.',
+                'tasks' => [
+                    [
+                        'title' => 'Kirim laporan',
+                        'description' => 'Laporan bulanan.',
+                        'quadrant' => 'Q1',
+                        'is_important' => true,
+                        'is_urgent' => true,
+                        'deadline' => null,
+                        'reason' => 'Deadline paling dekat.',
+                        'subtasks' => [],
+                    ],
+                ],
+            ])
+            ->create();
+
+        $this->actingAs($user)
+            ->withSession(['ai_conversation_id' => $conversation->id])
+            ->post(route('tasks.store'), [
+                'title' => 'Kirim laporan',
+                'description' => 'Laporan bulanan.',
+                'has_deadline' => '0',
+                'is_important' => '1',
+                'is_urgent' => '1',
+                'from_ai_plan' => '1',
+            ])
+            ->assertRedirect(route('tasks.index'));
+
+        $this->assertNotNull($planMessage->fresh()->added_at);
     }
 
     public function test_user_can_create_task_with_subtasks(): void

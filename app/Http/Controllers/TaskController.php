@@ -96,7 +96,7 @@ class TaskController extends Controller
     /**
      * Store a newly created task and its subtasks.
      */
-    public function store(StoreTaskRequest $request): RedirectResponse
+    public function store(StoreTaskRequest $request, AiConversationService $aiConversations): RedirectResponse
     {
         $validated = $request->validated();
 
@@ -106,9 +106,30 @@ class TaskController extends Controller
             $this->syncSubtasks($task, $validated['subtasks'] ?? []);
         });
 
+        if ($request->boolean('from_ai_plan')) {
+            $this->consumeActiveAiPlan($request, $aiConversations);
+        }
+
         return redirect()
             ->route('tasks.index')
             ->with('status', 'Tugas berhasil dibuat.');
+    }
+
+    /**
+     * Mark the active AI plan as added so it no longer auto-fills the create form.
+     */
+    private function consumeActiveAiPlan(Request $request, AiConversationService $aiConversations): void
+    {
+        $conversation = $aiConversations->activeConversation(
+            $request->user(),
+            $request->session()->get('ai_conversation_id'),
+        );
+
+        $planMessage = $conversation === null ? null : $aiConversations->latestPlanMessage($conversation);
+
+        if ($planMessage !== null && $planMessage->added_at === null && $planMessage->dismissed_at === null) {
+            $planMessage->forceFill(['added_at' => now()])->save();
+        }
     }
 
     /**
