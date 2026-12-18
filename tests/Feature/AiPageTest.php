@@ -27,7 +27,7 @@ class AiPageTest extends TestCase
         $this->actingAs($user)
             ->get(route('ai.index'))
             ->assertOk()
-            ->assertSee('Asisten AI')
+            ->assertSee('Bima')
             ->assertSee('Ada tugas apa hari ini?')
             ->assertSee('Ceritakan tugasmu')
             ->assertSee('Kirim rencana tugas');
@@ -129,7 +129,7 @@ class AiPageTest extends TestCase
             ]);
 
         $response->assertRedirect(route('tasks.create'));
-        $response->assertSessionHas('error', 'AI lagi sibuk, coba lagi.');
+        $response->assertSessionHas('error', 'Bima lagi sibuk, coba lagi.');
         $response->assertSessionHasInput('ai_description', 'Besok kirim laporan.');
         $this->assertDatabaseCount('ai_conversations', 0);
         $this->assertDatabaseCount('ai_messages', 0);
@@ -149,7 +149,7 @@ class AiPageTest extends TestCase
             ->post(route('ai.plan'), ['description' => 'Besok kirim laporan.']);
 
         $response->assertRedirect(route('ai.index'));
-        $response->assertSessionHas('error', 'AI lagi sibuk, coba lagi.');
+        $response->assertSessionHas('error', 'Bima lagi sibuk, coba lagi.');
         $response->assertSessionHasInput('description', 'Besok kirim laporan.');
         $response->assertSessionMissing('ai_conversation_id');
         $this->assertDatabaseCount('ai_conversations', 0);
@@ -187,7 +187,7 @@ class AiPageTest extends TestCase
             ->from(route('ai.index'))
             ->post(route('ai.plan'), ['description' => 'Rencana baru.'])
             ->assertRedirect(route('ai.index'))
-            ->assertSessionHas('error', 'AI lagi sibuk, coba lagi.');
+            ->assertSessionHas('error', 'Bima lagi sibuk, coba lagi.');
 
         $this->assertDatabaseCount('ai_messages', 2);
 
@@ -338,7 +338,7 @@ class AiPageTest extends TestCase
             ->withSession(['ai_conversation_id' => $conversation->id])
             ->post(route('ai.clear'))
             ->assertRedirect(route('ai.index'))
-            ->assertSessionHas('status', 'Rencana AI dibersihkan. Riwayat obrolan tetap tersimpan.');
+            ->assertSessionHas('status', 'Rencana Bima dibersihkan. Riwayat obrolan tetap tersimpan.');
 
         $this->assertNotNull($planMessage->fresh()?->dismissed_at);
         $this->assertDatabaseCount('ai_messages', 2);

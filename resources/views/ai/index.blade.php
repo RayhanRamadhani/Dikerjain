@@ -10,13 +10,13 @@
                     </span>
                     <div class="flex min-w-0 flex-col">
                         <h1 class="truncate font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                            {{ __('Asisten AI') }}
+                            {{ __('Bima') }}
                         </h1>
                         <p class="truncate font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                             @if ($conversation?->title)
                                 {{ $conversation->title }}
                             @else
-                                {{ __('Ceritakan tugasmu, AI akan menyusun prioritasnya.') }}
+                                {{ __('Ceritakan tugasmu, Bima akan menyusun prioritasnya.') }}
                             @endif
                         </p>
                     </div>
@@ -118,7 +118,7 @@
 
                                     <div class="flex min-w-0 max-w-[88%] flex-col items-start gap-1.5 sm:max-w-[80%]">
                                         <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                                            {{ __('Asisten AI') }}
+                                            {{ __('Bima') }}
                                         </span>
                                         <div class="whitespace-pre-line rounded-xl rounded-tl-sm border border-light-outline-variant bg-light-surface-container p-gutter-md font-body text-body-md leading-relaxed text-light-on-surface dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface lg:p-gutter-lg">
                                             {{ $message->content }}
@@ -138,7 +138,7 @@
                             </h2>
 
                             <p class="mx-auto mt-gutter-sm max-w-md font-body text-body-md leading-relaxed text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                                {{ __('Ceritakan tugasmu, termasuk rincian atau tenggatnya. AI akan memecahnya menjadi subtugas dan menyusun prioritas.') }}
+                                {{ __('Ceritakan tugasmu, termasuk rincian atau tenggatnya. Bima akan memecahnya menjadi subtugas dan menyusun prioritas.') }}
                             </p>
 
                             <div class="mt-gutter-xl w-full text-left">

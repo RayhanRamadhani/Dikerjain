@@ -6,7 +6,7 @@
             icon="auto_awesome"
             eyebrow="Mulai dari satu tugas"
             title="Bikin hari lebih ringan, satu centang demi satu centang."
-            description="Daftar gratis dan biarkan AI bantu memecah tugas besar jadi langkah kecil yang jelas."
+            description="Daftar gratis dan biarkan Bima bantu memecah tugas besar jadi langkah kecil yang jelas."
             alt="Maskot biawak memegang penggaris"
         />
     </x-slot>

@@ -76,7 +76,7 @@
                         <div class="flex flex-col items-start gap-gutter-lg lg:col-span-6">
                             <span class="inline-flex items-center gap-gutter-xs rounded-full border border-light-secondary/20 bg-light-secondary-container px-gutter-md py-1.5 text-light-on-secondary-container dark:border-dark-secondary/30 dark:bg-dark-secondary-container/30 dark:text-dark-secondary">
                                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
-                                <span class="font-label text-label-md">Produktivitas personal dengan Asisten AI</span>
+                                <span class="font-label text-label-md">Produktivitas personal dengan Bima</span>
                             </span>
 
                             <h1 class="font-display text-display-lg-mobile text-light-on-surface dark:text-dark-on-surface md:text-display-lg">
@@ -105,7 +105,7 @@
                                 </span>
                                 <span class="inline-flex items-center gap-gutter-xs">
                                     <span class="material-symbols-outlined text-title-md text-light-secondary dark:text-dark-secondary" aria-hidden="true">auto_awesome</span>
-                                    Rencana dari AI
+                                    Rencana dari Bima
                                 </span>
                                 <span class="inline-flex items-center gap-gutter-xs">
                                     <span class="material-symbols-outlined text-title-md text-light-tertiary dark:text-dark-tertiary" aria-hidden="true">timer</span>
@@ -167,7 +167,7 @@
                                         <span class="inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-light-secondary-container dark:bg-dark-secondary-container/40">
                                             <x-mascot name="biawak_helmet" class="h-8 w-8 object-contain" width="458" height="480" />
                                         </span>
-                                        <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Asisten AI</span>
+                                        <span class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Bima</span>
                                     </div>
                                     <span class="inline-flex items-center whitespace-nowrap rounded-full bg-light-success-container px-3 py-1 font-label text-label-sm text-light-on-success-container dark:bg-dark-success-container dark:text-dark-on-success-container">Siap fokus • 25m</span>
                                 </div>
@@ -204,7 +204,7 @@
                                 <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
                             </span>
                             <div class="flex flex-col gap-gutter-xs">
-                                <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Asisten AI</h3>
+                                <h3 class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Bima</h3>
                                 <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Ceritakan tugas, dapatkan rencana dan subtugas dalam hitungan detik.</p>
                             </div>
                         </article>
@@ -291,7 +291,7 @@
                             <ul class="flex flex-col gap-gutter-sm pt-1">
                                 <li class="flex items-start gap-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                                     <span class="material-symbols-outlined mt-0.5 text-title-md text-light-success dark:text-dark-success" aria-hidden="true">check_circle</span>
-                                    Subtugas dari rencana AI, siap dicentang.
+                                    Subtugas dari rencana Bima, siap dicentang.
                                 </li>
                                 <li class="flex items-start gap-gutter-sm font-body text-body-md text-light-on-surface dark:text-dark-on-surface">
                                     <span class="material-symbols-outlined mt-0.5 text-title-md text-light-success dark:text-dark-success" aria-hidden="true">check_circle</span>
@@ -374,7 +374,7 @@
                             <span class="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-light-primary font-mono text-mono-md text-light-on-primary dark:bg-dark-primary-container dark:text-dark-on-primary-container">01</span>
                             <div class="relative">
                                 <h3 class="mb-gutter-xs font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Tulis tugasmu</h3>
-                                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Catat manual atau ceritakan langsung lewat Asisten AI.</p>
+                                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Catat manual atau ceritakan langsung lewat Bima.</p>
                             </div>
                         </div>
 
@@ -383,7 +383,7 @@
                             <span class="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-light-secondary font-mono text-mono-md text-light-on-secondary dark:bg-dark-secondary-container dark:text-dark-on-secondary-container">02</span>
                             <div class="relative">
                                 <h3 class="mb-gutter-xs font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Susun prioritas</h3>
-                                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Pilih kuadran Eisenhower atau terima rencana otomatis dari AI.</p>
+                                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Pilih kuadran Eisenhower atau terima rencana otomatis dari Bima.</p>
                             </div>
                         </div>
 

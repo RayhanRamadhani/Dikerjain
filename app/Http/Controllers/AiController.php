@@ -200,7 +200,7 @@ class AiController extends Controller
 
         return redirect()
             ->route('ai.index')
-            ->with('status', 'Rencana AI dibersihkan. Riwayat obrolan tetap tersimpan.');
+            ->with('status', 'Rencana Bima dibersihkan. Riwayat obrolan tetap tersimpan.');
     }
 
     /**
@@ -335,7 +335,7 @@ class AiController extends Controller
                 'is_important' => $isImportant,
                 'is_urgent' => $isUrgent,
                 'deadline' => $deadline,
-                'reason' => $reason === '' ? 'Tidak ada alasan dari AI.' : mb_substr($reason, 0, 240),
+                'reason' => $reason === '' ? 'Tidak ada alasan dari Bima.' : mb_substr($reason, 0, 240),
                 'subtasks' => $subtasks,
             ];
         }

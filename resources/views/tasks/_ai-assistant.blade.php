@@ -37,7 +37,7 @@
                 <x-mascot name="biawak_helmet_portrait" class="h-8 w-8 object-contain" />
             </span>
             <div class="flex min-w-0 flex-col">
-                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">{{ __('Asisten AI') }}</h2>
+                <h2 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">{{ __('Bima') }}</h2>
                 <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     {{ __('Ceritakan tugas, lalu isi form dari hasilnya.') }}
                 </p>
@@ -92,7 +92,7 @@
         />
 
         <p class="mt-gutter-sm text-center font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            {{ __('Hasil AI belum tersimpan. Rencana prioritas teratas otomatis mengisi form.') }}
+            {{ __('Hasil Bima belum tersimpan. Rencana prioritas teratas otomatis mengisi form.') }}
         </p>
     </div>
 

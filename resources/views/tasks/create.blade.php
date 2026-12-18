@@ -4,7 +4,7 @@
             <div class="flex flex-col gap-gutter-xs">
                 <h1 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Tugas Baru</h1>
                 <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                    Isi detail tugas atau minta Asisten AI menyusunnya untukmu.
+                    Isi detail tugas atau minta Bima menyusunnya untukmu.
                 </p>
             </div>
 

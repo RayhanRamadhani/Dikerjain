@@ -107,7 +107,7 @@ class AiServiceTest extends TestCase
 
         $this->assertSame([$second->id, $first->id], array_column($result, 'id'));
         $this->assertSame(
-            'Belum disebut AI; tetap ditampilkan sesuai urutan default.',
+            'Belum disebut Bima; tetap ditampilkan sesuai urutan default.',
             $result[1]['reason'],
         );
     }
@@ -153,7 +153,7 @@ class AiServiceTest extends TestCase
         ]);
 
         $this->expectException(AiServiceException::class);
-        $this->expectExceptionMessage('AI lagi sibuk, coba lagi.');
+        $this->expectExceptionMessage('Bima lagi sibuk, coba lagi.');
 
         app(AiService::class)->sortTasks($user);
     }
@@ -170,7 +170,7 @@ class AiServiceTest extends TestCase
         ]);
 
         $this->expectException(AiServiceException::class);
-        $this->expectExceptionMessage('AI lagi sibuk, coba lagi.');
+        $this->expectExceptionMessage('Bima lagi sibuk, coba lagi.');
 
         app(AiService::class)->sortTasks($user);
     }
@@ -187,7 +187,7 @@ class AiServiceTest extends TestCase
         ]);
 
         $this->expectException(AiServiceException::class);
-        $this->expectExceptionMessage('AI sedang mencapai batas permintaan. Tunggu sebentar, lalu coba lagi.');
+        $this->expectExceptionMessage('Bima sedang mencapai batas permintaan. Tunggu sebentar, lalu coba lagi.');
 
         app(AiService::class)->sortTasks($user);
     }
@@ -201,7 +201,7 @@ class AiServiceTest extends TestCase
             app(AiService::class)->ask($user, 'Halo');
             $this->fail('Expected AiServiceException was not thrown.');
         } catch (AiServiceException $exception) {
-            $this->assertSame('Layanan AI belum dikonfigurasi.', $exception->getMessage());
+            $this->assertSame('Layanan Bima belum dikonfigurasi.', $exception->getMessage());
         }
 
         Http::assertNothingSent();
@@ -369,7 +369,7 @@ class AiServiceTest extends TestCase
         $this->assertFalse($plan['tasks'][0]['is_urgent']);
         $this->assertNull($plan['tasks'][0]['description']);
         $this->assertNull($plan['tasks'][0]['deadline']);
-        $this->assertSame('Tidak ada alasan dari AI.', $plan['tasks'][0]['reason']);
+        $this->assertSame('Tidak ada alasan dari Bima.', $plan['tasks'][0]['reason']);
         $this->assertSame('Q4', $plan['tasks'][0]['subtasks'][0]['quadrant']);
         $this->assertSame('Q4', $plan['tasks'][0]['subtasks'][1]['quadrant']);
     }
@@ -386,7 +386,7 @@ class AiServiceTest extends TestCase
         ]);
 
         $this->expectException(AiServiceException::class);
-        $this->expectExceptionMessage('AI belum bisa memahami daftar tugasnya. Coba jelaskan lebih spesifik.');
+        $this->expectExceptionMessage('Bima belum bisa memahami daftar tugasnya. Coba jelaskan lebih spesifik.');
 
         app(AiService::class)->planTasks($user, 'Halo');
     }

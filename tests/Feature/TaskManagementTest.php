@@ -33,7 +33,7 @@ class TaskManagementTest extends TestCase
 
         $response->assertOk();
         $response->assertViewIs('tasks.create');
-        $response->assertSee('Asisten AI');
+        $response->assertSee('Bima');
         $response->assertSee('Tambah Subtugas');
         $response->assertSee('Seberapa penting tugasnya?');
         $response->assertDontSee('Prioritas Eisenhower');
@@ -121,7 +121,7 @@ class TaskManagementTest extends TestCase
             ->withSession(['ai_conversation_id' => $conversation->id])
             ->get(route('tasks.create'))
             ->assertOk()
-            ->assertSee('Asisten AI')
+            ->assertSee('Bima')
             ->assertDontSee('data-ai-autofill', false);
     }
 

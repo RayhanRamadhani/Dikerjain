@@ -12,7 +12,7 @@ class AiServiceException extends Exception
      */
     public static function notConfigured(): self
     {
-        return new self('Layanan AI belum dikonfigurasi.');
+        return new self('Layanan Bima belum dikonfigurasi.');
     }
 
     /**
@@ -20,7 +20,7 @@ class AiServiceException extends Exception
      */
     public static function unavailable(?Throwable $previous = null): self
     {
-        return new self('AI lagi sibuk, coba lagi.', previous: $previous);
+        return new self('Bima lagi sibuk, coba lagi.', previous: $previous);
     }
 
     /**
@@ -28,7 +28,7 @@ class AiServiceException extends Exception
      */
     public static function rateLimited(): self
     {
-        return new self('AI sedang mencapai batas permintaan. Tunggu sebentar, lalu coba lagi.');
+        return new self('Bima sedang mencapai batas permintaan. Tunggu sebentar, lalu coba lagi.');
     }
 
     /**
@@ -36,6 +36,6 @@ class AiServiceException extends Exception
      */
     public static function couldNotUnderstand(): self
     {
-        return new self('AI belum bisa memahami daftar tugasnya. Coba jelaskan lebih spesifik.');
+        return new self('Bima belum bisa memahami daftar tugasnya. Coba jelaskan lebih spesifik.');
     }
 }

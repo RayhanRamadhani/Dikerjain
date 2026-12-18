@@ -492,7 +492,7 @@ class AiService
             $sorted[] = [
                 'id' => $task->id,
                 'title' => $task->title,
-                'reason' => 'Belum disebut AI; tetap ditampilkan sesuai urutan default.',
+                'reason' => 'Belum disebut Bima; tetap ditampilkan sesuai urutan default.',
             ];
         }
 
@@ -552,7 +552,7 @@ class AiService
             'is_important' => $isImportant,
             'is_urgent' => $isUrgent,
             'deadline' => $this->normalizeDeadline($item['deadline'] ?? $item['tenggat'] ?? null),
-            'reason' => $reason === '' ? 'Tidak ada alasan dari AI.' : mb_substr($reason, 0, 240),
+            'reason' => $reason === '' ? 'Tidak ada alasan dari Bima.' : mb_substr($reason, 0, 240),
             'subtasks' => $this->normalizePlanSubtasks(
                 $item['subtasks'] ?? $item['sub_tasks'] ?? [],
                 $quadrant,
@@ -726,7 +726,7 @@ class AiService
             $reason = trim(mb_substr($reason, 0, 240));
 
             if ($reason === '') {
-                $reason = 'Tidak ada alasan dari AI.';
+                $reason = 'Tidak ada alasan dari Bima.';
             }
 
             $order[$id] = [
@@ -853,7 +853,7 @@ class AiService
     private function planningSystemPrompt(): string
     {
         return <<<'PROMPT'
-Kamu adalah asisten perencana tugas untuk aplikasi Dikerjain.
+Kamu adalah Bima, asisten perencana tugas untuk aplikasi Dikerjain.
 Pecah deskripsi pengguna menjadi tugas dan subtugas yang konkret, lalu urutkan tugas dari prioritas tertinggi ke terendah.
 Gunakan kuadran Eisenhower: Q1 = penting dan mendesak, Q2 = penting tetapi tidak mendesak, Q3 = tidak penting tetapi mendesak, Q4 = tidak penting dan tidak mendesak.
 Gunakan riwayat percakapan hanya sebagai konteks tambahan. Fokus pada permintaan terbaru pengguna dan jangan mengulang tugas yang sudah dibuat kecuali diminta.
@@ -886,7 +886,7 @@ PROMPT;
     private function sortingSystemPrompt(): string
     {
         return <<<'PROMPT'
-Kamu adalah asisten prioritas tugas untuk aplikasi Dikerjain.
+Kamu adalah Bima, asisten prioritas tugas untuk aplikasi Dikerjain.
 Urutkan tugas aktif pengguna dari yang paling penting untuk dikerjakan lebih dulu.
 Pertimbangkan kuadran Eisenhower (Q1 paling penting dan mendesak, lalu Q2, Q3, Q4), deadline terdekat, progres subtugas, status, dan kondisi terakhir pengguna.
 Jangan mengubah data tugas.
@@ -902,7 +902,7 @@ PROMPT;
     private function chatSystemPrompt(): string
     {
         return <<<'PROMPT'
-Kamu adalah asisten produktivitas untuk aplikasi Dikerjain.
+Kamu adalah Bima, asisten produktivitas untuk aplikasi Dikerjain.
 Jawab dalam bahasa Indonesia yang ringkas, praktis, dan suportif.
 Gunakan hanya konteks tugas yang diberikan; jangan mengarang tugas atau data pengguna.
 Jika pertanyaan meminta memecah tugas, berikan langkah kecil yang bisa langsung dilakukan.

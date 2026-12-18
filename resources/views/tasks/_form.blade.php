@@ -179,7 +179,7 @@
         <span class="material-symbols-outlined text-title-md text-light-success dark:text-dark-success" aria-hidden="true">check_circle</span>
         <div class="flex flex-col gap-0.5">
             <p class="font-label text-label-md text-light-on-success-container dark:text-dark-on-success-container">
-                Rencana AI sudah diisi ke form
+                Rencana Bima sudah diisi ke form
             </p>
             <p class="font-body text-body-sm text-light-on-success-container/80 dark:text-dark-on-success-container/80">
                 Periksa kembali detailnya sebelum disimpan.

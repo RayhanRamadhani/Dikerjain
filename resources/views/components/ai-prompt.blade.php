@@ -40,7 +40,7 @@
 
         @if ($hint !== false)
             <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                {{ $hint ?? __('AI hanya membuat draft. Tidak ada tugas yang disimpan sampai kamu klik tambahkan.') }}
+                {{ $hint ?? __('Bima hanya membuat draft. Tidak ada tugas yang disimpan sampai kamu klik tambahkan.') }}
             </p>
         @endif
     </div>
