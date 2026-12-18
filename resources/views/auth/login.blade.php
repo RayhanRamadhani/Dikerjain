@@ -1,4 +1,16 @@
 <x-guest-layout>
+    <x-slot name="showcase">
+        <x-auth-showcase
+            mascot="biawak_task"
+            :width="429"
+            icon="task_alt"
+            eyebrow="Selamat datang kembali"
+            title="Lanjutkan progresmu, satu langkah kecil."
+            description="Masuk untuk melihat prioritas, subtugas, dan sesi fokus yang sudah kamu susun."
+            alt="Maskot biawak memegang papan checklist"
+        />
+    </x-slot>
+
     <div class="mb-gutter-lg">
         <h1 class="mb-gutter-xs font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Masuk ke Dikerjain</h1>
         <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Lanjutkan mengelola tugas dan prioritasmu.</p>
