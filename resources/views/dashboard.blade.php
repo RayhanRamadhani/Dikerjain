@@ -32,10 +32,14 @@
                 </p>
             </div>
 
-            <a href="{{ route('tasks.create') }}" class="inline-flex shrink-0 items-center justify-center gap-gutter-sm self-start rounded-full bg-light-primary px-gutter-lg py-3 font-label text-label-lg text-light-on-primary transition-colors duration-state-change hover:opacity-90 dark:bg-dark-primary-container dark:text-dark-on-primary-container sm:self-auto">
-                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
-                <span>{{ __('Buat Tugas') }}</span>
-            </a>
+            <div class="flex shrink-0 items-center gap-gutter-md self-start sm:self-auto">
+                <x-mascot name="biawak_task" class="hidden h-20 w-auto drop-shadow-[0_10px_20px_rgba(37,99,235,0.16)] sm:block lg:h-24" width="429" height="480" />
+
+                <a href="{{ route('tasks.create') }}" class="inline-flex shrink-0 items-center justify-center gap-gutter-sm rounded-full bg-light-primary px-gutter-lg py-3 font-label text-label-lg text-light-on-primary transition-colors duration-state-change hover:opacity-90 dark:bg-dark-primary-container dark:text-dark-on-primary-container">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+                    <span>{{ __('Buat Tugas') }}</span>
+                </a>
+            </div>
         </div>
 
         @if (session('status'))
@@ -528,13 +532,17 @@
             <input type="hidden" name="redirect_to" value="dashboard">
 
             <header class="flex items-start justify-between gap-gutter-md">
-                <div class="flex flex-col gap-gutter-xs">
-                    <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                        {{ __('Atur Kondisi Sekarang') }}
-                    </h2>
-                    <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        {{ __('Geser skala 1–10 sesuai kondisi yang kamu rasakan saat ini.') }}
-                    </p>
+                <div class="flex items-center gap-gutter-sm">
+                    <x-mascot name="biawak_ruler" class="h-16 w-auto shrink-0 drop-shadow-[0_8px_16px_rgba(37,99,235,0.14)] sm:h-20" width="440" height="480" />
+
+                    <div class="flex flex-col gap-gutter-xs">
+                        <h2 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                            {{ __('Atur Kondisi Sekarang') }}
+                        </h2>
+                        <p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                            {{ __('Geser skala 1–10 sesuai kondisi yang kamu rasakan saat ini.') }}
+                        </p>
+                    </div>
                 </div>
 
                 <button

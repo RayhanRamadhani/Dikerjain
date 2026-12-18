@@ -5,8 +5,8 @@
             <!-- Chat Header -->
             <header class="flex shrink-0 items-center justify-between gap-gutter-md border-b border-light-outline-variant px-gutter-md py-gutter-md dark:border-dark-outline-variant sm:px-gutter-lg lg:px-gutter-xl">
                 <div class="flex min-w-0 items-center gap-gutter-md">
-                    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container">
-                        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">auto_awesome</span>
+                    <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-secondary-container/80 p-0.5 ring-1 ring-light-secondary/30 dark:bg-dark-secondary-container/60 dark:ring-dark-secondary/30">
+                        <x-mascot name="biawak_helmet_portrait" class="h-9 w-9 object-contain" width="458" height="480" />
                     </span>
                     <div class="flex min-w-0 flex-col">
                         <h1 class="truncate font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
@@ -112,8 +112,8 @@
                                 </div>
                             @else
                                 <div class="flex items-start justify-start gap-gutter-md">
-                                    <span class="mt-5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container">
-                                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+                                    <span class="mt-5 inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-light-secondary-container/80 p-0.5 ring-1 ring-light-secondary/30 dark:bg-dark-secondary-container/60 dark:ring-dark-secondary/30">
+                                        <x-mascot name="biawak_helmet_portrait" class="h-8 w-8 object-contain" width="458" height="480" />
                                     </span>
 
                                     <div class="flex min-w-0 max-w-[88%] flex-col items-start gap-1.5 sm:max-w-[80%]">
@@ -131,9 +131,7 @@
                 @else
                     <div class="flex min-h-[55vh] items-center justify-center px-gutter-md py-gutter-xl lg:min-h-full">
                         <div class="flex w-full max-w-2xl flex-col items-center text-center">
-                            <span class="inline-flex h-16 w-16 items-center justify-center rounded-full bg-light-secondary-container text-light-on-secondary-container dark:bg-dark-secondary-container dark:text-dark-on-secondary-container">
-                                <span class="material-symbols-outlined text-headline-md" aria-hidden="true">auto_awesome</span>
-                            </span>
+                            <x-mascot name="biawak_helmet" class="h-32 w-auto drop-shadow-[0_14px_28px_rgba(37,99,235,0.18)] sm:h-36" width="458" height="480" />
 
                             <h2 class="mt-gutter-md font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">
                                 {{ __('Ada tugas apa hari ini?') }}

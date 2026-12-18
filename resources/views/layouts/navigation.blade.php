@@ -11,14 +11,11 @@
         </button>
 
         <a href="{{ route('dashboard') }}" class="flex items-center gap-gutter-sm rounded-full pr-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
-            <span class="inline-flex h-9 w-9 items-center justify-center rounded bg-light-primary text-light-on-primary dark:bg-dark-primary-container dark:text-dark-on-primary-container">
-                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M9 11l3 3L22 4"></path>
-                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
-                </svg>
+            <span class="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl bg-light-primary-container/70 p-0.5 ring-1 ring-light-primary/25 dark:bg-dark-primary-container/40 dark:ring-dark-primary/30">
+                <x-mascot name="biawak_helmet_portrait" class="h-8 w-8 object-contain" priority />
             </span>
             <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">
-                {{ config('app.name', 'Dikerjain') }}
+                Dikerjain
             </span>
         </a>
     </div>

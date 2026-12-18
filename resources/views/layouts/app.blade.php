@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ config('app.name', 'Dikerjain') }}</title>
+        <link rel="icon" type="image/webp" href="{{ asset('images/mascots/biawak_helmet_portrait.webp') }}">
 
         <script>
             (function () {
@@ -48,6 +49,10 @@
                 @include('layouts.sidebar')
 
                 <div class="min-w-0 flex-1">
+                    @auth
+                        @include('layouts._active-timer-bar')
+                    @endauth
+
                     @isset($header)
                         <div class="mx-auto max-w-7xl px-gutter-md pt-gutter-xl sm:px-gutter-lg lg:px-gutter-xl">
                             {{ $header }}

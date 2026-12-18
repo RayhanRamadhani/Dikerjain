@@ -21,10 +21,14 @@
                 </p>
             </div>
 
-            <a href="{{ route('tasks.create') }}" class="inline-flex shrink-0 items-center justify-center gap-gutter-sm self-start rounded-full bg-light-primary px-gutter-lg py-3 font-label text-label-lg text-light-on-primary transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:bg-dark-primary-container dark:text-dark-on-primary-container dark:focus-visible:ring-dark-primary sm:self-auto">
-                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
-                <span>Tugas Baru</span>
-            </a>
+            <div class="flex shrink-0 items-center gap-gutter-md self-start sm:self-auto">
+                <x-mascot name="biawak_ruler" class="hidden h-20 w-auto drop-shadow-[0_10px_20px_rgba(37,99,235,0.16)] sm:block" width="440" height="480" />
+
+                <a href="{{ route('tasks.create') }}" class="inline-flex shrink-0 items-center justify-center gap-gutter-sm self-start rounded-full bg-light-primary px-gutter-lg py-3 font-label text-label-lg text-light-on-primary transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:bg-dark-primary-container dark:text-dark-on-primary-container dark:focus-visible:ring-dark-primary sm:self-auto">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+                    <span>Tugas Baru</span>
+                </a>
+            </div>
         </div>
 
         @if (session('status'))
