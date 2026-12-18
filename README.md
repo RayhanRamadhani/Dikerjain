@@ -10,6 +10,9 @@
 ## Dikerjain
 Ada tugas? ya Dikerjain!
 
+username : demo@dikerjain.test
+password : password
+
 
 ## About Laravel
 
