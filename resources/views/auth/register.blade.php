@@ -1,4 +1,16 @@
 <x-guest-layout>
+    <x-slot name="showcase">
+        <x-auth-showcase
+            mascot="biawak_ruler"
+            :width="440"
+            icon="auto_awesome"
+            eyebrow="Mulai dari satu tugas"
+            title="Bikin hari lebih ringan, satu centang demi satu centang."
+            description="Daftar gratis dan biarkan AI bantu memecah tugas besar jadi langkah kecil yang jelas."
+            alt="Maskot biawak memegang penggaris"
+        />
+    </x-slot>
+
     <div class="mb-gutter-lg">
         <h1 class="mb-gutter-xs font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">Buat akun Dikerjain</h1>
         <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Mulai susun prioritas dan fokusmu hari ini.</p>
