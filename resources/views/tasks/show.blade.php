@@ -43,6 +43,16 @@
                             </button>
                         </form>
                     @endif
+
+                    <button
+                        type="button"
+                        x-data
+                        x-on:click="$dispatch('open-delete-task', { url: @js(route('tasks.destroy', $task)), title: @js($task->title) })"
+                        class="inline-flex items-center justify-center gap-1.5 rounded-full border border-light-error/30 bg-light-error-container px-gutter-lg py-2.5 font-label text-label-lg text-light-on-error-container transition-colors duration-state-change hover:opacity-90 dark:border-dark-error/30 dark:bg-dark-error-container dark:text-dark-on-error-container"
+                    >
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                        {{ __('Hapus') }}
+                    </button>
                 </div>
             </div>
         </div>
@@ -193,4 +203,6 @@
             </div>
         </div>
     </div>
+
+    <x-delete-task-modal />
 </x-app-layout>

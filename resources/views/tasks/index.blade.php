@@ -210,6 +210,17 @@
                                         <a href="{{ route('tasks.edit', $task) }}" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-light-on-surface-variant transition-colors hover:bg-light-surface-container-high hover:text-light-primary dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-high dark:hover:text-dark-primary" title="Edit tugas" aria-label="Edit tugas" role="menuitem">
                                             <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
                                         </a>
+
+                                        <button
+                                            type="button"
+                                            @click="open = false; $dispatch('open-delete-task', { url: @js(route('tasks.destroy', $task)), title: @js($task->title) })"
+                                            class="inline-flex h-8 w-8 items-center justify-center rounded-full text-light-on-surface-variant transition-colors hover:bg-light-error-container hover:text-light-error dark:text-dark-on-surface-variant dark:hover:bg-dark-error-container dark:hover:text-dark-error"
+                                            title="Hapus tugas"
+                                            aria-label="Hapus tugas"
+                                            role="menuitem"
+                                        >
+                                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                                        </button>
                                     </div>
                                 </div>
                             </header>
@@ -271,4 +282,6 @@
             </div>
         @endif
     </div>
+
+    <x-delete-task-modal />
 </x-app-layout>
