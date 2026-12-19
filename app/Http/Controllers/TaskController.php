@@ -211,6 +211,20 @@ class TaskController extends Controller
     }
 
     /**
+     * Remove the specified task.
+     */
+    public function destroy(Task $task): RedirectResponse
+    {
+        Gate::authorize('delete', $task);
+
+        $task->delete();
+
+        return redirect()
+            ->route('tasks.index')
+            ->with('status', 'Tugas berhasil dihapus.');
+    }
+
+    /**
      * Get the task attributes that may be persisted from the form.
      *
      * @param  array<string, mixed>  $validated
